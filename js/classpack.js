@@ -66,7 +66,7 @@ window.classReady = (async function () {
     } catch (_) { report('파일을 확인해 주세요. 선생님이 나눠 준 class-724.json 원본이 필요해요.'); return; }
     let saved = true;
     try { await storage('put',data); } catch (_) { saved = false; }
-    if (locked) { current = pack; apply(pack); dialog.close(); release(); }
+    if (locked && !current) { current = pack; apply(pack); $("class-close").hidden = false; dialog.oncancel = null; dialog.close(); release(); }
     else if (saved) location.reload();
     else report('브라우저 저장 공간을 사용할 수 없어요. 일반 창에서 열거나 수업용 QR로 접속해 주세요.');
   };

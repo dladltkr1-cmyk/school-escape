@@ -18,7 +18,10 @@
 
   /* ---------- 렌더러 / 장면 ---------- */
   const canvas = $('game');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // 학교 기기에서 가속이 차단된 경우에도 같은 장면을 저해상도로 그린다.
+  const opts = { antialias: true, powerPreference: 'high-performance' };
+  const gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts);
+  const renderer = gl ? new THREE.WebGLRenderer({ canvas, context: gl, ...opts }) : new SchoolSoftwareRenderer(canvas);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050607);
