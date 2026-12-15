@@ -333,21 +333,55 @@
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     this.bubble.scale.set(2.4, 0.6, 1); this.bubble.position.y = model.height + 0.35; this.bubble.visible = false; this.bubble.renderOrder = 10;
     this.root.add(this.bubble);
-    // 순찰 구역
-    const zone = [];
-    for (let y = 0; y < world.H; y++) for (let x = 0; x < world.W; x++) {
-      if (!world.kind[world.idx(x, y)] || world.isBlocked(x, y)) continue;
-      const inGym = world.kind[world.idx(x, y)] === 'gym';
-      if (type === 'volleyball' ? inGym : !inGym) zone.push([x, y]);
-    }
-    this.zone = zone;
+    this.zone = [];
     this.reset();
   }
+
+  // 현재 열려 있는 길에서 순찰 가능한 칸만 뽑는다. 시작 교실과 문 바로 앞은 비운다.
+  Monster.placeAll = function (list, w, player) {
+    const cells = [], gym = [], halls = [], court = [], seen = new Set();
+    const queue = [w.spawns.player], startRoom = w.cellRoom[w.idx(...w.spawns.player)];
+    const candidates = (x,y) => {
+      const p = w.cellCenter(x,y);
+      return w.cellRoom[w.idx(x,y)] !== startRoom && /[.ctsmglheTV]/.test(w.ch(x,y))
+        && Math.hypot(p.x-player.x, p.z-player.z) >= 20
+        && !w.lineOfSight(player.x,player.z,p.x,p.z)
+        && w.doors.every(d => Math.hypot(d.x-x, d.y-y) > 2)
+        && w.items.concat(w.hints).every(o => Math.hypot(o.x-x,o.y-y) > 2);
+    };
+    // 대각선으로 모서리를 통과하지 않으므로 네 방향 탐색으로 충분하다.
+    function explore(out, patrol) {
+      while (queue.length) {
+        const [x,y] = queue.pop(), i = w.idx(x,y);
+        if (seen.has(i) || w.isBlocked(x,y)) continue;
+        seen.add(i); patrol.push([x,y]);
+        if (candidates(x,y)) out.push([x,y]);
+        queue.push([x-1,y],[x+1,y],[x,y-1],[x,y+1]);
+      }
+    }
+    explore(cells, halls);
+    // 체육관이 잠긴 판에는 한 명만 체육관에서 순찰할 수 있다.
+    if (w.spawns.volleyball) { queue.push(w.spawns.volleyball); explore(gym, court); }
+    const used = [];
+    const order = Math.random() < .5 ? list : list.slice().reverse();
+    order.forEach((m,i) => {
+      const far = ([x,y]) => used.every(([a,b]) => Math.hypot(a-x,b-y) * w.CS >= 16);
+      let options = cells.filter(far);
+      if (i && gym.length && Math.random() < .5 && gym.some(far)) options = gym.filter(far);
+      const fresh = options.filter(([x,y]) => x !== m.spawn[0] || y !== m.spawn[1]);
+      if (fresh.length) options = fresh;
+      m.spawn = options[Math.floor(Math.random()*options.length)] || w.spawns[m.type];
+      used.push(m.spawn);
+      m.zone = gym.includes(m.spawn) ? court : halls;
+      m.reset();
+    });
+  };
 
   Monster.prototype.reset = function () {
     const p = this.world.cellCenter(this.spawn[0], this.spawn[1]);
     this.pos = { x: p.x, z: p.z }; this.yaw = Math.PI; this.state = 'idle'; this.path = null; this.repath = 0;
     this.lost = 0; this.wait = 0; this.talkT = 3 + Math.random() * 4; this.bubbleT = 0; this.stepAcc = 0;
+    this.bubble.visible = false;
     this.awake = 0; this.lastSeen = null; this.speed = 0;
     this.root.position.set(this.pos.x, 0, this.pos.z);
     this.root.rotation.y=this.yaw;

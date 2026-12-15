@@ -434,7 +434,6 @@
 
   function resetGame(full) {
     spawnPlayer();
-    monsters.forEach(m => m.reset());
     G.blackout = 0; G.globalFlicker = 0; G.noisePulse = 0; G.safeT = 0;
     if (full) {
       G.maxHearts = diffOf().hearts; G.hearts = G.maxHearts; UI.hearts(G.hearts, G.maxHearts);
@@ -448,6 +447,7 @@
       });
       world.resetDoors(); world.doors.forEach(d => { d.q = null; d.lastId = null; });
     }
+    Monster.placeAll(monsters, world, P);
   }
 
   /* ---------- 소리 설정 (이 컴퓨터에 기억) ---------- */
