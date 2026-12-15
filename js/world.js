@@ -31,6 +31,67 @@
     return new THREE.Mesh(g, material);
   };
 
+  // 파란 보관함. 몸통·경첩 뚜껑·자물쇠별로 면을 합쳐 그린다.
+  function makeChest(scene, point, angle) {
+    const root = new THREE.Group();
+    root.position.set(point.x, 0, point.z);
+    root.rotation.y = angle;
+    scene.add(root);
+    const body = new Merger(), cover = new Merger(), clasp = new Merger();
+    const steel = '#7c95a0', blue = '#316989', ink = '#152735', brass = '#ffa92f';
+    const metal = new THREE.MeshLambertMaterial({vertexColors:true});
+    body.box(1.32, .13, .88, 0, .1, 0, ink);
+    body.box(1.32, .035, .9, 0, .43, 0, ink);
+    for (const s of [-1, 1]) {
+      body.box(1.32, .59, .08, 0, .44, s*.4, blue);
+      body.box(.08, .59, .74, s*.62, .44, 0, blue);
+      body.box(.028, .18, .38, s*.67, .45, 0, ink);
+      body.box(.075, .06, .32, s*.695, .49, 0, steel);
+      body.box(.105, .59, .93, s*.53, .43, 0, steel);
+      for (const t of [-1, 1]) {
+        body.box(.13, .12, .13, s*.61, .065, t*.39, ink);
+        for (const y of [.22,.63]) body.box(.044,.044,.026,s*.53,y,t*.47,ink);
+      }
+      cover.box(.11,.245,.96,s*.53,.114,.45,steel);
+    }
+    body.box(1.38, .07, .94, 0, .705, 0, ink);
+    body.box(1.19, .015, .75, 0, .746, 0, '#071624');
+    cover.box(1.36,.19,.92,0,.102,.45,blue);
+    cover.box(1.31,.045,.86,0,.206,.45,'#4787a0');
+    cover.box(.34,.04,.23,0,.24,.45,ink);
+    cover.box(.1,.05,.08,0,.17,.955,steel);
+    root.add(body.build(metal));
+    const lid = cover.build(metal);
+    lid.position.set(0,.745,-.45);
+    root.add(lid);
+    // 금색 자물쇠와 열쇠 구멍
+    clasp.add(new THREE.TorusGeometry(.109,.029,6,14,Math.PI),0,.115,0,'#dce7eb');
+    for(const s of [-1,1]) clasp.cyl(.029,.12,s*.109,.06,0,'#dce7eb');
+    clasp.box(.36,.29,.13,0,-.09,0,'#a65c14');
+    clasp.box(.342,.25,.128,0,-.075,.024,brass);
+    clasp.box(.34,.024,.135,0,.043,.025,'#ffdd72');
+    clasp.add(new THREE.CylinderGeometry(.042,.042,.02,10).rotateX(Math.PI/2),0,-.046,.09,ink);
+    clasp.box(.044,.09,.02,0,-.106,.09,ink);
+    const lock = clasp.build(new THREE.MeshBasicMaterial({vertexColors:true}));
+    root.add(lock);
+    const lights = [-1,1].map(s => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.16,.041,.95),new THREE.MeshBasicMaterial());
+      bar.position.set(s*.335,.77,0); root.add(bar); return bar;
+    });
+    const setProgress = count => lights.forEach((bar,i) => bar.material.color.set(i<count?'#73ff9a':'#49bffa'));
+    function open(t) {
+      const v = Math.min(1,t*3.5);
+      lock.visible = v < 1;
+      lock.position.set(0,.68-.54*v*v,.55+.22*v);
+      lock.rotation.z = -.48*v;
+      const u = Math.min(1,Math.max(0,(t-.18)*1.65));
+      lid.rotation.x = -1.79*u*u*(3-2*u);
+      lights.forEach(bar => bar.visible = t<.28);
+    }
+    setProgress(0); open(0);
+    return {open, setProgress};
+  }
+
   function build(scene, level, cfg) {
     const map = level.map, H = map.length, W = map[0].length;
     const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? '#' : map[y][x];
@@ -305,7 +366,7 @@
         const ballMat = new THREE.MeshLambertMaterial({ map: TEX.volleyball() });
         for (let i = 0; i < 6; i++) {
           const cell = room.cells[(Math.random() * room.cells.length) | 0];
-          if (blocked[idx(cell[0], cell[1])] || ch(cell[0], cell[1]) === 'n') continue;
+          if (entityCell[idx(cell[0], cell[1])] || blocked[idx(cell[0], cell[1])] || ch(cell[0], cell[1]) === 'n') continue;
           const p = C(cell[0], cell[1]);
           const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), ballMat);
           ball.position.set(p.x + (Math.random() - 0.5) * 1.4, 0.11, p.z + (Math.random() - 0.5) * 1.4); ball.rotation.set(Math.random() * 3, Math.random() * 3, 0);
@@ -313,6 +374,7 @@
         }
       }
     });
+    world.hints.forEach(h => { blocked[idx(h.x, h.y)] = 1; });
     const dm = decor.build(mats.decor); if (dm) scene.add(dm);
     const bm = bookM.build(mats.books); if (bm) scene.add(bm);
 
@@ -476,5 +538,5 @@
     return world;
   }
 
-  window.WORLD = { build, CS, WH };
+  window.WORLD = { build, makeChest, CS, WH };
 })();

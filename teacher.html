@@ -66,10 +66,10 @@
 <body>
 <div class="head">
   <h1>👩‍🏫 학생용 QR 만들기</h1>
-  <p>범위와 난이도를 고르면, 학생이 QR을 찍었을 때 그 설정으로 게임이 시작돼요. <a href="index.html?v=366">← 게임으로</a></p>
+  <p>범위와 난이도를 고르면, 학생이 QR을 찍었을 때 그 설정으로 게임이 시작돼요. <a href="index.html?v=chest14">← 게임으로</a></p>
 </div>
 
-<div class="class-row"><button class="mini" id="class-open" disabled>출제 범위</button><span id="class-note">QR을 찍으면 선택한 범위로 바로 시작할 수 있어요.</span></div>
+<div class="class-row"><button class="mini" id="class-open" disabled>출제 범위</button><span id="class-note">잠긴 문 6개 × 1문제 + 힌트 상자 4개 × 2문제 = 총 14문제를 맞히면 돼요.</span></div>
 <div class="wrap">
   <div class="card setup">
     <h3><span class="step">1</span> 과목</h3>
@@ -182,7 +182,7 @@
     else if (!/^https?:\/\//.test(base)) warn = 'https:// 로 시작하는 주소를 넣어 주세요.';
     $('t-basewarn').textContent = warn;
     let url = '';
-    try { const u = new URL(base || 'https://example.invalid/'); if (/\/$/.test(u.pathname)) u.pathname += 'index.html'; u.search = S.toQuery(BANK, sel, $('t-lock').checked); u.searchParams.set('v','366'); u.hash = ''; url = u.href; } catch (e) { url = ''; }
+    try { const u = new URL(base || 'https://example.invalid/'); if (/\/$/.test(u.pathname)) u.pathname += 'index.html'; u.search = S.toQuery(BANK, sel, $('t-lock').checked); u.searchParams.set('v','chest14'); u.hash = ''; url = u.href; } catch (e) { url = ''; }
     link = warn || !n ? '' : url;
     $('url').value = link || url;
     $('desc').textContent = describe();

@@ -25,7 +25,7 @@
   <div id="hud-tr">
     <div id="minimap-box" title="지도 (M)">
       <canvas id="minimap"></canvas>
-      <div id="minimap-legend">🟡 준비물 · 🔵 쪽지 · 🔴 잠긴 문 · 🟢 출구<span class="small"> — M 또는 지도를 눌러 닫기</span></div>
+      <div id="minimap-legend">🟡 준비물 · 🔵 힌트 상자 · 🔴 잠긴 문 · 🟢 출구<span class="small"> — M 또는 지도를 눌러 닫기</span></div>
     </div>
     <div id="hud-items"></div>
     <div id="hud-hints">📝 힌트 0 / 4</div>
@@ -62,7 +62,7 @@
     </div>
     <div class="title-foot"><button class="mini" id="class-open" disabled>출제 범위</button>
       <button id="btn-sound-title" class="mini" title="소리 켜기/끄기">🔊 소리 켬</button>
-      <a id="link-teacher" class="mini" href="teacher.html?v=366">👩‍🏫 선생님 QR 만들기</a>
+      <a id="link-teacher" class="mini" href="teacher.html?v=chest14">👩‍🏫 선생님 QR 만들기</a>
     </div>
   </div>
 </section>
@@ -74,9 +74,9 @@
     <div class="supplies" aria-hidden="true"><img src="assets/items/notebook.png" alt=""><img src="assets/items/pencilcase.png" alt=""><img src="assets/items/recorder.png" alt=""><img src="assets/items/gymsuit.png" alt=""><img src="assets/items/shoebag.png" alt=""></div>
     <ol class="rules">
       <li>학교 곳곳에서 <b>준비물 5개</b>를 모두 모으세요.</li>
-      <li>잠긴 문은 <b>문제</b>를 맞혀야 열려요. 틀리면 불이 꺼지고 괴물이 소리를 듣고 와요!</li>
-      <li>파란 쪽지는 <b>비밀번호 힌트</b>예요. 쪽지의 계산을 풀어 네 자리 숫자를 알아내세요.</li>
-      <li>준비물을 다 모으고 <b>중앙 현관</b>에서 비밀번호를 누르면 탈출!</li>
+      <li>잠긴 문은 <b>1문제</b>를 맞혀야 열려요. 틀리면 불이 꺼지고 괴물이 소리를 듣고 와요!</li>
+      <li>파란 상자 앞에서 <b>E 또는 조사</b>를 누르세요. 상자마다 <b>2문제</b>를 맞히면 힌트가 나와요.</li>
+      <li><b>준비물 5개와 힌트 4개</b>를 모두 모으세요. 쪽지의 계산을 풀고 중앙 현관에 비밀번호를 입력하면 탈출!</li>
       <li><b>안경쌤</b>과 <b>스파이크맨</b>에게 잡히면 <b>하트 ❤️가 하나</b> 줄고 교실에서 다시 시작해요. 하트를 다 잃으면 끝!</li>
       <li>오른쪽 위 <b>지도</b>에는 내가 가 본 곳이 나타나요.</li>
     </ol>
@@ -251,17 +251,17 @@
 <script src="js/data/math_u6.js?v=366"></script>
 <script src="js/data/social.js?v=366"></script>
 <script src="js/data/science.js"></script>
-<script src="js/data/level.js"></script>
+<script src="js/data/level.js?v=chest14"></script>
 <script src="js/settings.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/world.js"></script>
-<script src="js/monsters.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/world.js?v=chest14"></script>
+<script src="js/monsters.js?v=chest14"></script>
+<script src="js/ui.js?v=chest14"></script>
 <script src="js/minimap.js"></script>
 <script src="js/classpack.js?v=366"></script>
 <!-- WebGL이 꺼진 기기에서만 쓰는 3D 렌더러를 게임 초기화 전에 등록 -->
-<script src="js/software.js"></script>
-<script src="js/main.js?v=2"></script>
+<script src="js/software.js?v=chest14"></script>
+<script src="js/main.js?v=chest14"></script>
 </body>
 </html>

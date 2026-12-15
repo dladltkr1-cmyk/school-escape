@@ -9,7 +9,7 @@
    l  도서관        g  체육관         h  보건실       e  현관
    n  배구 네트(못 지나감)
    T  안경쌤 출발   V  스파이크맨 출발
-   1~5 준비물       w x y z 비밀번호 힌트 쪽지(순서대로 1~4번)
+   1~5 준비물       w x y z 비밀번호 힌트 상자(순서대로 1~4번)
    ========================================================= */
 window.LEVEL = {
   map: [
@@ -61,7 +61,7 @@ window.LEVEL = {
   // 준비물: 지도 숫자 1~5와 순서가 같아요. icon 그림이 있으면 그걸 쓰고, 없으면 emoji로 보여요.
   items: [
     { id: 'notebook',   name: '알림장',        emoji: '📒', icon: 'assets/items/notebook.png',
-      msg: '알림장을 찾았다! <br>“내일 준비물: 필통, 리코더, 체육복, 실내화 주머니.<br>현관 비밀번호는 학교 곳곳의 쪽지에 숨겨 두었다.”' },
+      msg: '알림장을 찾았다! <br>“내일 준비물: 필통, 리코더, 체육복, 실내화 주머니.<br>현관 비밀번호는 파란 상자 네 곳에 숨겨 두었다.”' },
     { id: 'pencilcase', name: '필통',          emoji: '✏️', icon: 'assets/items/pencilcase.png', msg: '필통을 챙겼다!' },
     { id: 'recorder',   name: '리코더',        emoji: '🎵', icon: 'assets/items/recorder.png',   msg: '리코더를 챙겼다!' },
     { id: 'gymsuit',    name: '체육복',        emoji: '👕', icon: 'assets/items/gymsuit.png',    msg: '체육복을 챙겼다! 땀 냄새가 난다…' },
@@ -70,10 +70,10 @@ window.LEVEL = {
 
   // 비밀번호 힌트 쪽지: 지도 글자 w, x, y, z와 순서가 같아요. 쪽지 자체가 계산 문제예요.
   hints: [
-    { title: '과학실 실험대 위 쪽지', text: '현관 비밀번호 <b>첫째</b> 자리 = {2/3} × 6' },
-    { title: '도서관 책 사이 쪽지',   text: '현관 비밀번호 <b>둘째</b> 자리 = 0.5 × 14' },
-    { title: '보건실 침대 위 쪽지',   text: '현관 비밀번호 <b>셋째</b> 자리 = 직육면체의 꼭짓점 수 ÷ 4' },
-    { title: '체육관 구석 쪽지',      text: '현관 비밀번호 <b>넷째</b> 자리 = 3, 5, 7, 9의 평균' }
+    { angle: 0, title: '과학실 상자 속 쪽지', text: '현관 비밀번호 <b>첫째</b> 자리 = {2/3} × 6' },
+    { angle: Math.PI, title: '도서관 상자 속 쪽지',   text: '현관 비밀번호 <b>둘째</b> 자리 = 0.5 × 14' },
+    { angle: Math.PI, title: '보건실 상자 속 쪽지',   text: '현관 비밀번호 <b>셋째</b> 자리 = 직육면체의 꼭짓점 수 ÷ 4' },
+    { angle: Math.PI / 2, title: '체육관 상자 속 쪽지',      text: '현관 비밀번호 <b>넷째</b> 자리 = 3, 5, 7, 9의 평균' }
   ],
 
   // 위 힌트 4개를 풀면 나오는 비밀번호 (4 / 7 / 2 / 6)

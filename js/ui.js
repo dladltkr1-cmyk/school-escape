@@ -90,7 +90,7 @@
     const u = (q.unit || '').replace(/^(\d+)\..*/, '$1단원');
     return [q.subject, u, q.set ? `${q.set} ${q.no}번` : ''].filter(Boolean).join(' · ');
   };
-  UI.quiz = function (q, info, done) {
+  UI.quiz = function (q, info, done, nextLabel = '문 열기') {
     UI.show('scr-quiz');
     $('scr-quiz').querySelector('.quiz').scrollTop = 0;
     $('q-topic').textContent = UI.qLabel(q) || '문제';
@@ -122,7 +122,7 @@
         ? `<div class="ok">정답! 🎉</div><div>${UI.fmt(q.explain || '')}</div>`
         : `<div class="no">땡! 틀렸어요</div>${note ? `<div><b>${note}</b></div>` : ''}<div>정답: <b>${rightText()}</b></div><div>${UI.fmt(q.explain || '')}</div><div class="small">불이 꺼지고 괴물이 소리를 들었어요! 다음엔 다른 문제가 나와요.</div>`;
       $('q-next').style.display = ''; $('q-cancel').style.display = 'none';
-      $('q-next').textContent = correct ? '문 열기' : '계속 (조심!)';
+      $('q-next').textContent = correct ? nextLabel : '계속 (조심!)';
       ['q-input-row', 'q-frac-row', 'q-multi-row'].forEach(id => { $(id).style.display = 'none'; });
       $('q-next').onclick = () => { $('q-next').onclick = null; UI.hide('scr-quiz'); done(correct ? 'right' : 'wrong', given); };
       setTimeout(() => $('q-next').focus(), 50);

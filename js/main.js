@@ -40,7 +40,7 @@
   G.world = world;
   MINIMAP.init(world, LEVEL, CFG);
 
-  // 준비물 / 힌트 쪽지
+  // 준비물 / 힌트 상자
   function glowRing(x, z, color) {
     const r = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false }));
     r.rotation.x = -Math.PI / 2; r.position.set(x, 0.02, z); scene.add(r); return r;
@@ -56,8 +56,9 @@
   const hintObjs = world.hints.map(h => {
     const def = LEVEL.hints[h.n], p = world.cellCenter(h.x, h.y);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, transparent: true, depthWrite: false }));
-    sp.scale.set(0.75, 0.75, 1); sp.position.set(p.x, 0.95, p.z); scene.add(sp);
-    return { def, n: h.n, x: p.x, z: p.z, sprite: sp, ring: glowRing(p.x, p.z, 0x8fe3ff), taken: false };
+    sp.scale.set(.86, .86, 1); sp.position.set(p.x, .78, p.z); sp.visible = false; scene.add(sp);
+    const chest = WORLD.makeChest(scene, p, def.angle);
+    return { def, chest, solved: 0, n: h.n, x: p.x, z: p.z, sprite: sp, ring: glowRing(p.x, p.z, 0x8fe3ff), taken: false };
   });
 
   // 괴물
@@ -184,6 +185,13 @@
       const dx = d.cx - P.x, dz = d.cz - P.z, dist = Math.hypot(dx, dz);
       if (dist < bd && (dx * fx + dz * fz) / dist > 0.3) { bd = dist; best = { type: 'door', door: d }; }
     });
+    hintObjs.forEach(box => {
+      if (box.taken) return;
+      const dx = box.x - P.x, dz = box.z - P.z, dist = Math.hypot(dx, dz);
+      if (dist < bd && dx * fx + dz * fz > .3 * dist && world.lineOfSight(P.x, P.z, box.x, box.z)) {
+        bd = dist; best = { type: 'chest', box };
+      }
+    });
     if (world.exit) {
       const dx = world.exit.x - P.x, dz = world.exit.z - P.z, dist = Math.hypot(dx, dz);
       if (dist < Math.min(bd, 2.8) && (dx * fx + dz * fz) / dist > 0.3) best = { type: 'exit' };
@@ -194,16 +202,23 @@
   function promptFor(t) {
     if (!t) return '';
     if (t.type === 'door') return `<b>[${keyName()}]</b> ${t.door.room || ''} 문 — 문제를 풀어 열기`;
-    const have = G.inventory.size, need = LEVEL.items.length;
-    return have < need ? `<b>[${keyName()}]</b> 중앙 현관 (준비물 ${have}/${need})` : `<b>[${keyName()}]</b> 비밀번호 누르기`;
+    if (t.type === 'chest') return `<b>[${keyName()}]</b> 🔒 힌트 상자 · 정답 ${t.box.solved}/2`;
+    if (G.inventory.size < LEVEL.items.length || G.hintsFound.size < hintObjs.length) {
+      return `<b>[${keyName()}]</b> 현관 · 준비물 ${G.inventory.size}/5 · 힌트 ${G.hintsFound.size}/4`;
+    }
+    return `<b>[${keyName()}]</b> 비밀번호 누르기`;
   }
 
   function interact() {
     const t = findTarget(); if (!t) return;
     if (t.type === 'door') openQuiz(t.door);
+    else if (t.type === 'chest') openQuiz(t.box);
     else if (t.type === 'exit') {
       const missing = LEVEL.items.filter(it => !G.inventory.has(it.id)).map(it => it.name);
       if (missing.length) { SFX.locked(); UI.toast(`아직 못 챙긴 준비물: <b>${missing.join(', ')}</b>`, 3200); return; }
+      if (G.hintsFound.size < hintObjs.length) {
+        SFX.locked(); UI.toast(`파란 힌트 상자를 <b>${hintObjs.length - G.hintsFound.size}개</b> 더 열어야 해!`); return;
+      }
       G.state = 'keypad'; unlockPointer();
       UI.keypad(LEVEL.password.length, code => {
         const ok = code === LEVEL.password; if (ok) SFX.correct(); else SFX.wrong(); return ok;
@@ -211,13 +226,16 @@
     }
   }
 
-  function pickQuestion(door) {
-    if (door.q) return door.q;
+  function pickQuestion(target) {
+    if (target.q) return target.q;
     const pool = G.pool.length ? G.pool : BANK;
     let left = pool.filter(q => !G.usedQ.has(q.id));
-    if (!left.length) { G.usedQ.clear(); left = pool.slice(); }
+    if (!left.length) {
+      G.usedQ.clear();
+      left = pool.length > 1 ? pool.filter(q => q.id !== target.lastId) : pool;
+    }
     const q = left[(Math.random() * left.length) | 0];
-    G.usedQ.add(q.id); door.q = q;
+    G.usedQ.add(q.id); target.q = q;
     return q;
   }
 
@@ -247,19 +265,51 @@
     });
   }
 
-  function openQuiz(door) {
+  function openQuiz(target) {
     G.state = 'quiz'; unlockPointer();
-    const q = pickQuestion(door);
-    UI.quiz(q, `🔒 ${door.room || ''} 문`, (result, given) => {
-      if (result === 'right') {
-        G.answered++; G.correct++; door.q = null;
-        world.openDoor(door); SFX.door(); UI.toast(`${door.room || ''} 문이 열렸다!`);
-      } else if (result === 'wrong') {
-        G.answered++; door.q = null; penalty();
-        G.wrong.push({ q, given });
+    const q = pickQuestion(target);
+    const box = target.chest;
+    const title = box ? `🔒 힌트 상자 · ${target.solved + 1}/2` : `🔒 ${target.room || ''} 문`;
+    const next = box ? (target.solved ? '상자 열기' : '다음 문제') : '문 열기';
+    UI.quiz(q, title, (result, given) => {
+      if (result === 'cancel') return backToPlay();
+      G.answered++; target.q = null; target.lastId = q.id;
+      if (result === 'wrong') {
+        G.wrong.push({ q, given }); penalty();
+        return backToPlay();
       }
+      G.correct++;
+      if (box) {
+        box.setProgress(++target.solved);
+        if (target.solved < 2) return openQuiz(target);
+        G.state = 'unlocking';
+        opening = { target, time: 0 };
+        SFX.tone(690, .09, 'triangle', .14);
+        SFX.tone(990, .12, 'triangle', .1, .1);
+        return;
+      }
+      world.openDoor(target); SFX.door(); UI.toast(`${target.room || ''} 문이 열렸다!`);
       backToPlay();
-    });
+    }, next);
+  }
+
+  // 상자를 여는 동안에는 추격과 게임 시간을 잠시 멈춘다.
+  let opening = null;
+  function updateOpening(dt) {
+    const o = opening.target, t = Math.min(1, opening.time += dt);
+    o.chest.open(t);
+    const dx = o.x - P.x, dz = o.z - P.z;
+    const diff = Math.atan2(-dx, -dz) - P.yaw;
+    const k = Math.min(1, t * 4);
+    camera.rotation.set(P.pitch + (-.27 - P.pitch) * k,
+      P.yaw + Math.atan2(Math.sin(diff), Math.cos(diff)) * k, 0);
+    o.sprite.visible = t > .42;
+    o.sprite.position.y = .76 + Math.min(.74, Math.max(0, t - .42) * 1.8);
+    if (t < 1) return;
+    o.taken = true; o.ring.visible = o.sprite.visible = false;
+    G.hintsFound.add(o.n);
+    opening = null; G.state = 'hint'; SFX.note();
+    UI.updateHud(G); UI.hint(o.def, backToPlay);
   }
 
   function penalty() {
@@ -291,15 +341,8 @@
       if (o.taken || Math.hypot(o.x - P.x, o.z - P.z) > 1.15) return;
       o.taken = true; o.sprite.visible = false; o.ring.visible = false;
       G.inventory.add(o.def.id); SFX.pickup();
-      const all = G.inventory.size === LEVEL.items.length;
+      const all = G.inventory.size === LEVEL.items.length && G.hintsFound.size === hintObjs.length;
       UI.toast(o.def.msg + (all ? '<br><b>준비물을 모두 챙겼다! 중앙 현관으로 가자!</b>' : ''), o.def.id === 'notebook' ? 6000 : 3000);
-    });
-    hintObjs.forEach(o => {
-      if (o.taken || Math.hypot(o.x - P.x, o.z - P.z) > 1.15) return;
-      o.taken = true; o.sprite.visible = false; o.ring.visible = false;
-      G.hintsFound.add(o.n); SFX.note();
-      G.state = 'hint'; unlockPointer();
-      UI.hint(o.def, backToPlay);
     });
   }
 
@@ -398,8 +441,12 @@
       MINIMAP.reset();
       G.inventory.clear(); G.hintsFound.clear(); G.usedQ.clear();
       G.time = 0; G.answered = 0; G.correct = 0; G.wrong = [];
-      itemObjs.concat(hintObjs).forEach(o => { o.taken = false; o.sprite.visible = true; o.ring.visible = true; });
-      world.resetDoors(); world.doors.forEach(d => { d.q = null; });
+      itemObjs.forEach(o => { o.taken = false; o.sprite.visible = true; o.ring.visible = true; });
+      hintObjs.forEach(o => {
+        o.taken = o.sprite.visible = false; o.ring.visible = true;
+        o.solved = 0; o.q = null; o.lastId = null; o.chest.open(0); o.chest.setProgress(0);
+      });
+      world.resetDoors(); world.doors.forEach(d => { d.q = null; d.lastId = null; });
     }
   }
 
@@ -436,7 +483,7 @@
     SFX.init(); SFX.playBgm(true);
     UI.hide('scr-intro'); $('hud').classList.remove('hidden');
     resetGame(true); G.state = 'play'; lockPointer(); MINIMAP.reveal(P.x, P.z);
-    UI.toast('잠긴 문을 열고 <b>준비물 5개</b>를 모아 <b>중앙 현관</b>으로!', 4500);
+    UI.toast('잠긴 문은 <b>1문제</b>, 파란 상자는 <b>2문제</b>!<br>준비물 5개와 힌트 4개를 모두 모으자.', 4500);
   });
 
   /* ---------- 매 프레임 ---------- */
@@ -510,6 +557,7 @@
     G.clock += dt;
     if (G.state === 'play') update(dt);
     else if (G.state === 'dying') updateDying(dt);
+    else if (G.state === 'unlocking') updateOpening(dt);
     else if (G.state === 'title' || G.state === 'intro') {
       // 시작 화면 뒤로 학교가 천천히 보임
       P.yaw += dt * 0.08;
@@ -521,7 +569,7 @@
     if (G.state !== 'title' && G.state !== 'intro') MINIMAP.draw(G, dt, itemObjs, hintObjs, monsters);
     itemObjs.concat(hintObjs).forEach((o, i) => {
       if (o.taken) return;
-      o.sprite.position.y = 1.0 + Math.sin(G.clock * 2.2 + i) * 0.08;
+      if (!o.chest) o.sprite.position.y = 1.0 + Math.sin(G.clock * 2.2 + i) * 0.08;
       o.ring.material.opacity = 0.18 + Math.sin(G.clock * 3 + i) * 0.1;
     });
     world.updateLights(dt, { time: G.clock, cfg: CFG, monsterPos: monsters.map(m => m.pos), globalFlicker: G.globalFlicker, blackout: G.blackout, player: P });

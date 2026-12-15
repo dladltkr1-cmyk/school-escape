@@ -88,7 +88,7 @@ window.SchoolSoftwareRenderer = function (canvas) {
  }
 
  this.render=(scene,cam)=>{
-   if(G.state!=='play'&&G.state!=='dying')return;
+   if(G.state!=='play'&&G.state!=='dying'&&G.state!=='unlocking')return;
    S=scene;
    S.updateMatrixWorld(true);
    const view=cam.matrixWorldInverse, frustum=new T.Frustum().setFromProjectionMatrix(cam.projectionMatrix);
