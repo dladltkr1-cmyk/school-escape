@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-5 -7 550 380">
+ <defs>
+  <filter id="chalk" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="3" result="rough"/>
+   <feDisplacementMap in="SourceGraphic" in2="rough" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffe87a"/><stop offset="1" stop-color="#ffb52a"/></linearGradient>
+  <g id="logo" fill-rule="evenodd">
+   <g fill="#fff8d9">
+    <!-- 방 -->
+    <g transform="translate(48 27) rotate(-4 65 60)">
+     <path d="M0 6 23 4 24 24 52 22 51 1 75 0 77 71 5 77ZM24 42 25 56 53 53 53 40ZM85 -3 112 -4 111 23 134 20 135 43 112 44 112 79 88 78Z"/>
+     <path d="M71 78C129 73 142 143 74 145 10 149 3 82 71 78ZM70 98C39 99 47 130 76 125 103 122 96 95 70 98Z"/>
+    </g>
+    <!-- 과 -->
+    <g transform="translate(194 28) rotate(3 70 66)">
+     <path d="M0 10 86 5Q87 45 78 83L54 80 59 31 2 35ZM-4 103 19 101 17 55 42 52 44 98 91 91 92 115 0 130ZM96 -2 122 -4 121 50 143 47 144 73 122 74 122 141 95 144Z"/>
+    </g>
+    <!-- 후 -->
+    <g transform="translate(346 17) rotate(-4 72 69)">
+     <path d="M40 0 102 1 100 19 38 17ZM9 25 133 23 134 41 8 44ZM69 43C135 40 134 98 68 98 6 100 4 44 69 43ZM69 61C42 62 43 82 70 81 98 81 96 60 69 61ZM-2 104 144 100 145 122 86 124 86 154 57 155 57 125 0 128Z"/>
+    </g>
+   </g>
+   <g fill="url(#gold)">
+    <!-- 탈 -->
+    <g transform="translate(90 187) rotate(-4 81 65)">
+     <path d="M0 2 93 -1 93 19 29 20 29 32 89 30 89 47 29 50 30 60 99 55 100 75 3 81ZM107 -5 136 -6 135 20 164 16 165 43 136 44 136 77 108 79ZM17 88 137 83 138 122 50 126 50 133 143 130 143 149 23 152 21 111 110 108 110 101 18 105Z"/>
+    </g>
+    <!-- 출 -->
+    <g transform="translate(270 177) rotate(2 81 67)">
+     <path d="M51 -3 117 0 116 15 49 13ZM14 18 150 18 150 35 105 35Q115 45 157 46L149 64Q99 60 82 42 61 62 16 66L7 48Q45 45 60 35L13 36ZM1 69 162 66 163 85 97 86 97 96 69 96 69 87 2 89ZM21 96 141 94 142 132 50 133 50 141 147 139 148 156 23 159 22 119 114 117 114 110 22 112Z"/>
+    </g>
+   </g>
+  </g>
+ </defs>
+ <g filter="url(#chalk)">
+  <g transform="rotate(-3 270 165)">
+   <use xlink:href="#logo" stroke="#041526" stroke-linejoin="round" stroke-width="14" y="8"/>
+   <use xlink:href="#logo" stroke="#091b2d" stroke-linejoin="round" stroke-width="9"/>
+   <use xlink:href="#logo"/>
+  </g>
+  <path fill="#ffcf4c" d="M28 22 44 48 12 31ZM5 58 34 66 6 70ZM487 18 509 1 515 9 491 28ZM497 35 532 26 535 35 499 43Z"/>
+  <path fill="#fff8da" d="M60 186Q61 217 85 219 61 223 60 249 55 224 34 221 55 217 60 186ZM462 133Q463 153 479 155 463 156 461 176 460 158 444 156 459 153 462 133Z"/>
+  <g transform="translate(483 239) rotate(15)" stroke="#fff9dc" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M-18 -4V-17Q-18 -41 2 -41 20 -41 20 -25" stroke-width="8"/>
+   <path d="M-29 -6 27 -8 30 37 -27 39Z" fill="#103349" stroke-width="6"/>
+   <path d="M0 13 0 26" stroke-width="6"/><circle cx="0" cy="11" r="7" fill="#fff9dc" stroke="none"/>
+  </g>
+ </g>
+</svg>

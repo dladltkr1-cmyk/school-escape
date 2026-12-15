@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선생님용 QR 만들기 · 방과후 탈출</title>
+<link rel="icon" href="assets/ui/key.svg">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  html, body { overflow: auto; height: auto; min-height: 100%; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  body { background: radial-gradient(ellipse at 50% 0%, #1d3a30, #07090b 70%); padding: 24px 12px 60px; }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .head { max-width: 1040px; margin: 0 auto 16px; color: #f6efd2; }
+  .head h1 { font-size: 30px; }
+  .head p { color: #cfd9cf; margin-top: 4px; }
+  .head a { color: var(--accent); }
+  .card { max-height: none; max-width: none; }
+  .wrap .setup { width: auto; min-width: 0; }
+  .out { position: sticky; top: 16px; text-align: center; }
+  #qr { width: 100%; max-width: 360px; image-rendering: pixelated; background: #fff; border-radius: 10px; padding: 10px; }
+  #url { width: 100%; font-size: 13px; padding: 8px; border: 2px solid #c9c2a8; border-radius: 8px; font-family: monospace; resize: none; margin-top: 8px; background: #fffdf3; }
+  #desc { font-weight: 800; margin-top: 6px; line-height: 1.5; }
+  .addr { display: grid; gap: 6px; margin-top: 6px; }
+  .addr input { font-size: 15px; padding: 8px; border: 2px solid #c9c2a8; border-radius: 8px; font-family: monospace; }
+  .warn { color: var(--danger); font-weight: 700; font-size: 14px; }
+  .opt { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 700; }
+  .opt input { width: 20px; height: 20px; accent-color: #23443a; }
+  #big { position: fixed; inset: 0; background: #fff; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out; color: #111; padding: 2vh; }
+  #big.on { display: flex; }
+  #big canvas { height: 74vh; width: auto; image-rendering: pixelated; }
+  #big .t { font-size: 4vh; font-weight: 900; margin-bottom: 1vh; }
+  #big .d { font-size: 2.6vh; margin-top: 1vh; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } .out { position: static; } }
+  body{background:linear-gradient(110deg,#031729ee,#0a3441d9),url(assets/ui/title.png) center/cover fixed;color:#fffbe9;line-height:1.6;padding:clamp(15px,3vw,36px) 3vw 54px}
+  .head,.wrap{max-width:1150px}
+  .head{margin-bottom:22px}
+  .head h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em}
+  .head p{color:#f3f7ef;word-break:keep-all}
+  .head a{display:inline-block;text-underline-offset:4px;margin-left:8px;font-weight:bold}
+  .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px}
+  .wrap .card{--pad:20px;padding:18px var(--pad) 22px;overflow:visible;max-height:none}
+  .wrap h3:first-child{margin-top:0}
+  .wrap .chip,.wrap .unit{font-size:15px;padding:7px 9px;gap:6px}
+  .wrap .diff-card{padding-inline:4px}
+  .opt{background:#ffefb8;padding:10px;border-radius:9px;cursor:pointer;font-size:15px}
+  .addr input,#url{background:white;border:1px solid var(--edge);border-radius:8px;line-height:1.45;min-width:0;width:100%;color:var(--ink);padding:10px}
+  #url{overflow-wrap:anywhere;word-break:break-all}
+  #qr{max-width:min(315px,42vh);box-shadow:0 2px 15px #0e384719;padding:0}
+  #desc{font-size:16px;color:var(--chalk)}
+  #count{margin:3px 0;font-weight:700;color:#49584e;opacity:1}
+  .out .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .out button{font-size:15px;line-height:1.5;padding:10px 4px}
+  .out button:disabled{opacity:.44}
+  #big canvas{width:min(94vw,72vh);height:auto}
+  #big{text-align:center;word-break:keep-all}
+  #big .t{font-size:min(5vw,4vh)}
+  #big .d{font-size:min(4vw,2.6vh)}
+  @media(max-width:1000px){
+    .wrap{grid-template-columns:1fr;max-width:740px}
+    .head{max-width:740px}
+    .out{position:static}
+  }
+  @media(max-width:540px){.wrap .card{--pad:12px}.wrap .chip{padding-inline:4px}.opt{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>👩‍🏫 학생용 QR 만들기</h1>
+  <p>범위와 난이도를 고르면, 학생이 QR을 찍었을 때 그 설정으로 게임이 시작돼요. <a href="index.html">← 게임으로</a></p>
+</div>
+
+<div class="class-row"><button class="mini" id="class-open" disabled>우리 반 문제 불러오기</button><span id="class-note"></span></div>
+<div class="wrap">
+  <div class="card setup">
+    <h3><span class="step">1</span> 과목</h3>
+    <div id="t-subjects" class="chips"></div>
+    <h3><span class="step">2</span> 단원 <span class="row-inline"><button id="t-all" class="mini">모두</button><button id="t-none" class="mini">없음</button></span></h3>
+    <div id="t-units"></div>
+    <h3><span class="step">3</span> 문제 난이도</h3>
+    <div id="t-levels" class="chips"></div>
+    <h3><span class="step">4</span> 게임 난이도</h3>
+    <div id="t-diff" class="diff-cards"></div>
+    <label class="opt"><input type="checkbox" id="t-lock" checked> 🔒 학생이 범위·난이도를 바꾸지 못하게 잠그기</label>
+    <h3><span class="step">5</span> 게임 주소</h3>
+    <div class="addr">
+      <input id="t-base" type="url" spellcheck="false" placeholder="https://아이디.github.io/저장소이름/">
+      <div id="t-basewarn" class="warn"></div>
+    </div>
+  </div>
+
+  <div class="card out">
+    <canvas id="qr"></canvas>
+    <div id="desc"></div>
+    <div id="count" class="small"></div>
+    <textarea id="url" rows="3" readonly></textarea>
+    <div class="row">
+      <button id="b-copy">🔗 링크 복사</button>
+      <button id="b-save">💾 QR 그림 저장</button>
+      <button id="b-big" class="big">📺 크게 띄우기</button>
+      <button id="b-open">▶ 열어 보기</button>
+    </div>
+  </div>
+</div>
+
+<div id="big"><div class="t">📱 QR을 찍고 탈출하세요!</div><canvas id="qr-big"></canvas><div class="d" id="big-desc"></div></div>
+
+<dialog id="class-dialog">
+  <h2>우리 반 문제</h2>
+  <p id="class-status" role="status"></p>
+  <label for="class-file">문제 파일 선택</label>
+  <input id="class-file" type="file" accept=".json,application/json" hidden>
+  <p class="class-info">문제는 이 기기에서만 열려요. 같은 브라우저에서는 다음에도 바로 쓸 수 있어요.</p>
+  <button id="class-remove" hidden>이 기기에서 지우기</button>
+  <button id="class-close">닫기</button>
+</dialog>
+<script src="js/config.js"></script>
+<!-- 문제 은행: index.html과 같은 목록을 유지해 주세요 -->
+<script src="js/data/bank.js"></script>
+<script src="js/data/math_u1.js"></script>
+<script src="js/data/math_u2.js"></script>
+<script src="js/data/math_u3.js"></script>
+<script src="js/data/math_u4.js"></script>
+<script src="js/data/math_u5.js"></script>
+<script src="js/data/math_u6.js"></script>
+<script src="js/data/social.js"></script>
+<script src="js/data/science.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/lib/qrcode.js"></script>
+<script src="js/classpack.js"></script>
+<script>
+(async function () {
+  await window.classReady;
+  const $ = id => document.getElementById(id), CFG = GAME_CONFIG, BANK = QBANK.list, S = SETTINGS, CAT = S.catalog(BANK);
+  const TKEY = 'school-escape-teacher-v1';
+  let sel = S.defaults(BANK);
+  try { const t = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (t && t.units) sel = Object.assign(sel, t); } catch (e) {}
+  const toggle = (arr, v, on) => { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); };
+
+  // 게임 주소: 이 페이지가 인터넷(GitHub Pages)에 있으면 자동으로 채움
+  const auto = location.protocol.startsWith('http') ? new URL('index.html', location.href).href : '';
+  $('t-base').value = (() => { try { return localStorage.getItem(TKEY + '-base') || auto; } catch (e) { return auto; } })();
+
+  function render() {
+    $('t-subjects').innerHTML = CAT.map(sub => `<button class="chip subj ${sel.subjects.includes(sub.name) ? 'on' : ''} ${sub.count ? '' : 'empty'}" data-subj="${sub.name}" ${sub.count ? '' : 'disabled'}>
+      <span class="em">${sub.emoji}</span> ${sub.name}<span class="cnt">${sub.count ? sub.count + '문제' : '준비 중'}</span></button>`).join('');
+    const subs = CAT.filter(s => sel.subjects.includes(s.name) && s.count);
+    $('t-units').innerHTML = subs.map(sub => `<div class="unit-group">${subs.length > 1 ? `<div class="ug-title">${sub.emoji} ${sub.name}</div>` : ''}<div class="units">` +
+      sub.units.map(u => `<label class="unit ${sel.units.includes(u.key) ? 'on' : ''}"><input type="checkbox" data-unit="${u.key}" ${sel.units.includes(u.key) ? 'checked' : ''}> ${u.name}<span class="cnt">${u.count}</span></label>`).join('') +
+      '</div></div>').join('') || '<p class="small">과목을 골라 주세요.</p>';
+    $('t-levels').innerHTML = S.LEVELS.map(l => `<label class="chip lv ${sel.levels.includes(l) ? 'on' : ''}"><input type="checkbox" data-lv="${l}" ${sel.levels.includes(l) ? 'checked' : ''}> ${l}</label>`).join('');
+    $('t-diff').innerHTML = Object.keys(CFG.difficulties).map(k => { const d = CFG.difficulties[k];
+      return `<button class="diff-card ${sel.difficulty === k ? 'on' : ''}" data-diff="${k}"><div class="dc-name">${d.emoji} ${d.label}</div><div class="dc-hearts">${'❤️'.repeat(d.hearts)}</div><div class="dc-desc">${d.desc}</div></button>`; }).join('');
+    document.querySelectorAll('[data-subj]').forEach(b => b.onclick = () => { toggle(sel.subjects, b.dataset.subj, !sel.subjects.includes(b.dataset.subj)); render(); });
+    document.querySelectorAll('[data-unit]').forEach(i => i.onchange = () => { toggle(sel.units, i.dataset.unit, i.checked); render(); });
+    document.querySelectorAll('[data-lv]').forEach(i => i.onchange = () => { toggle(sel.levels, i.dataset.lv, i.checked); render(); });
+    document.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => { sel.difficulty = b.dataset.diff; render(); });
+    update();
+  }
+  $('t-all').onclick = () => { CAT.forEach(s => { if (sel.subjects.includes(s.name)) s.units.forEach(u => toggle(sel.units, u.key, true)); }); render(); };
+  $('t-none').onclick = () => { CAT.forEach(s => { if (sel.subjects.includes(s.name)) s.units.forEach(u => toggle(sel.units, u.key, false)); }); render(); };
+  $('t-lock').onchange = update;
+  $('t-base').oninput = update;
+
+  function describe() {
+    const parts = [];
+    CAT.forEach(sub => { const nos = sub.units.filter(u => sel.subjects.includes(sub.name) && sel.units.includes(u.key)).map(u => u.no); if (nos.length) parts.push(`${sub.name} ${nos.join('·')}단원`); });
+    const d = CFG.difficulties[sel.difficulty];
+    return `${parts.join(', ') || '(단원 없음)'} · ${sel.levels.join('·') || '(난이도 없음)'} · ${d.emoji} ${d.label}`;
+  }
+  function drawQR(canvas, text, px) {
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), m = 4, cell = Math.max(2, Math.floor(px / (n + m * 2)));
+    canvas.width = canvas.height = (n + m * 2) * cell;
+    const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) c.fillRect((x + m) * cell, (y + m) * cell, cell, cell);
+  }
+  let link = '';
+  function update() {
+    try { localStorage.setItem(TKEY, JSON.stringify(sel)); localStorage.setItem(TKEY + '-base', $('t-base').value.trim()); } catch (e) {}
+    const n = S.pool(BANK, sel).length;
+    $('count').innerHTML = n ? `${n}문제 중에서 나와요` : '<span class="warn">고른 범위에 문제가 없어요</span>';
+    let base = $('t-base').value.trim(), warn = '';
+    if (!base) warn = '게임을 GitHub Pages에 올린 뒤 그 주소를 넣어 주세요. (이 페이지를 인터넷 주소로 열면 자동으로 채워져요)';
+    else if (!/^https?:\/\//.test(base)) warn = 'https:// 로 시작하는 주소를 넣어 주세요.';
+    $('t-basewarn').textContent = warn;
+    let url = '';
+    try { const u = new URL(base || 'https://example.invalid/'); if (/\/$/.test(u.pathname)) u.pathname += 'index.html'; u.search = S.toQuery(BANK, sel, $('t-lock').checked); if (QBANK.images) u.searchParams.set('class','1'); u.hash = ''; url = u.href; } catch (e) { url = ''; }
+    link = warn || !n ? '' : url;
+    $('url').value = link || url;
+    $('desc').textContent = describe();
+    drawQR($('qr'), link || 'https://github.com', 720);
+    $('qr').style.opacity = link ? 1 : 0.15;
+    ['b-copy', 'b-save', 'b-big', 'b-open'].forEach(id => { $(id).disabled = !link; });
+  }
+  $('b-copy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(link).then(() => { $('b-copy').textContent = '✅ 복사됨'; setTimeout(() => { $('b-copy').textContent = '🔗 링크 복사'; }, 1500); }); };
+  $('b-save').onclick = () => { const a = document.createElement('a'); a.download = '방과후탈출_QR.png'; a.href = $('qr').toDataURL('image/png'); a.click(); };
+  $('b-open').onclick = () => window.open(link, '_blank');
+  $('b-big').onclick = () => { drawQR($('qr-big'), link, 1400); $('big-desc').textContent = describe(); $('big').classList.add('on'); };
+  $('big').onclick = () => $('big').classList.remove('on');
+  render();
+})();
+</script>
+</body>
+</html>
