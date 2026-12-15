@@ -40,11 +40,13 @@
     const body = new Merger(), cover = new Merger(), clasp = new Merger();
     const steel = '#7c95a0', blue = '#316989', ink = '#152735', brass = '#ffa92f';
     const metal = new THREE.MeshLambertMaterial({vertexColors:true});
-    body.box(1.32, .13, .88, 0, .1, 0, ink);
-    body.box(1.32, .035, .9, 0, .43, 0, ink);
+    body.box(1.345, .13, .905, 0, .1, 0, ink);
     for (const s of [-1, 1]) {
       body.box(1.32, .59, .08, 0, .44, s*.4, blue);
       body.box(.08, .59, .74, s*.62, .44, 0, blue);
+      body.box(1.324, .032, .025, 0, .43, s*.44, ink);
+      body.box(1.38, .07, .10, 0, .705, s*.42, ink);
+      body.box(.10, .07, .74, s*.64, .705, 0, ink);
       body.box(.028, .18, .38, s*.67, .45, 0, ink);
       body.box(.075, .06, .32, s*.695, .49, 0, steel);
       body.box(.105, .59, .93, s*.53, .43, 0, steel);
@@ -54,8 +56,7 @@
       }
       cover.box(.11,.245,.96,s*.53,.114,.45,steel);
     }
-    body.box(1.38, .07, .94, 0, .705, 0, ink);
-    body.box(1.19, .015, .75, 0, .746, 0, '#071624');
+    body.box(1.19, .015, .75, 0, .29, 0, '#071624');
     cover.box(1.36,.19,.92,0,.102,.45,blue);
     cover.box(1.31,.045,.86,0,.206,.45,'#4787a0');
     cover.box(.34,.04,.23,0,.24,.45,ink);
@@ -69,16 +70,16 @@
     for(const s of [-1,1]) clasp.cyl(.029,.12,s*.109,.06,0,'#dce7eb');
     clasp.box(.36,.29,.13,0,-.09,0,'#a65c14');
     clasp.box(.342,.25,.128,0,-.075,.024,brass);
-    clasp.box(.34,.024,.135,0,.043,.025,'#ffdd72');
+    clasp.box(.34,.024,.135,0,.05,.025,'#ffdd72');
     clasp.add(new THREE.CylinderGeometry(.042,.042,.02,10).rotateX(Math.PI/2),0,-.046,.09,ink);
     clasp.box(.044,.09,.02,0,-.106,.09,ink);
     const lock = clasp.build(new THREE.MeshBasicMaterial({vertexColors:true}));
     root.add(lock);
     const lights = [-1,1].map(s => {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(.16,.041,.95),new THREE.MeshBasicMaterial());
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.16,.044,.97),new THREE.MeshBasicMaterial());
       bar.position.set(s*.335,.77,0); root.add(bar); return bar;
     });
-    const setProgress = count => lights.forEach((bar,i) => bar.material.color.set(i<count?'#73ff9a':'#49bffa'));
+    const setProgress = count => lights.forEach((bar,i) => bar.material.color.set(i<count?'#73ff9a':'#75daff'));
     function open(t) {
       const v = Math.min(1,t*3.5);
       lock.visible = v < 1;
