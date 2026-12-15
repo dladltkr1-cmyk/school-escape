@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>방과후 탈출</title>
 <link rel="icon" href="assets/ui/key.svg">
-<meta name="claude:search" content="초등 5학년 수학 문제를 풀며 밤의 학교를 탈출하는 1인칭 3D 방탈출 게임. 잠긴 교실 문을 문제로 열고 준비물과 비밀번호 힌트를 모아 중앙 현관으로 나간다. 깜빡이는 형광등과 안경 쓴 선생님, 배구선수 괴물이 돌아다니는 가벼운 공포 분위기. 백룸, 학교 괴담, 교육용 탈출 게임.">
+<meta name="claude:search" content="초등 5학년 수학과 사회 문제를 풀며 밤의 학교를 탈출하는 1인칭 3D 방탈출 게임. 잠긴 교실 문을 문제로 열고 준비물과 비밀번호 힌트를 모아 중앙 현관으로 나간다. 깜빡이는 형광등과 안경 쓴 선생님, 배구선수 괴물이 돌아다니는 가벼운 공포 분위기. 백룸, 학교 괴담, 교육용 탈출 게임.">
 
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -60,9 +60,9 @@
       <button id="btn-howto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6Q7 3 1 4L1 19Q7 18 12 21Q17 18 23 19V4Q17 3 12 6V21"/></svg>게임 방법</button>
       <div id="title-preset" class="hidden"></div>
     </div>
-    <div class="title-foot"><button class="mini" id="class-open" disabled>우리 반 문제 불러오기</button>
+    <div class="title-foot"><button class="mini" id="class-open" disabled>출제 범위</button>
       <button id="btn-sound-title" class="mini" title="소리 켜기/끄기">🔊 소리 켬</button>
-      <a id="link-teacher" class="mini" href="teacher.html">👩‍🏫 선생님 QR 만들기</a>
+      <a id="link-teacher" class="mini" href="teacher.html?v=366">👩‍🏫 선생님 QR 만들기</a>
     </div>
   </div>
 </section>
@@ -233,25 +233,23 @@
 <div id="resume-tip" class="hidden">화면을 클릭하면 계속합니다</div>
 
 <script src="js/lib/three.min.js"></script>
-<dialog id="class-dialog">
-  <h2>우리 반 문제</h2>
-  <p id="class-status" role="status"></p>
-  <label for="class-file">문제 파일 선택</label>
-  <input id="class-file" type="file" accept=".json,application/json" hidden>
-  <p class="class-info">문제는 이 기기에서만 열려요. 같은 브라우저에서는 다음에도 바로 쓸 수 있어요.</p>
-  <button id="class-remove" hidden>이 기기에서 지우기</button>
-  <button id="class-close">닫기</button>
+<dialog id="class-dialog" aria-labelledby="class-status">
+  <h2 id="class-status">출제 범위</h2>
+  <div id="class-file"></div>
+  <p class="class-info">기초 · 기본 · 심화 중 원하는 난이도를 골라 보세요. 선택한 범위에서 문제가 무작위로 나와요.</p>
+  <button id="class-remove" hidden>지우기</button>
+  <button id="class-close" autofocus>닫기</button>
 </dialog>
 <script src="js/config.js"></script>
 <!-- 문제 은행: 과목·단원 파일을 추가하면 여기에 한 줄씩 -->
 <script src="js/data/bank.js"></script>
-<script src="js/data/math_u1.js"></script>
-<script src="js/data/math_u2.js"></script>
-<script src="js/data/math_u3.js"></script>
-<script src="js/data/math_u4.js"></script>
-<script src="js/data/math_u5.js"></script>
-<script src="js/data/math_u6.js"></script>
-<script src="js/data/social.js"></script>
+<script src="js/data/math_u1.js?v=366"></script>
+<script src="js/data/math_u2.js?v=366"></script>
+<script src="js/data/math_u3.js?v=366"></script>
+<script src="js/data/math_u4.js?v=366"></script>
+<script src="js/data/math_u5.js?v=366"></script>
+<script src="js/data/math_u6.js?v=366"></script>
+<script src="js/data/social.js?v=366"></script>
 <script src="js/data/science.js"></script>
 <script src="js/data/level.js"></script>
 <script src="js/settings.js"></script>
@@ -261,7 +259,7 @@
 <script src="js/monsters.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/minimap.js"></script>
-<script src="js/classpack.js?v=2"></script>
+<script src="js/classpack.js?v=366"></script>
 <!-- WebGL이 꺼진 기기에서만 쓰는 3D 렌더러를 게임 초기화 전에 등록 -->
 <script src="js/software.js"></script>
 <script src="js/main.js?v=2"></script>
