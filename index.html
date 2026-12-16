@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/ui/key.svg">
 <meta name="claude:search" content="초등 5학년 수학과 사회 문제를 풀며 밤의 학교를 탈출하는 1인칭 3D 방탈출 게임. 잠긴 교실 문을 문제로 열고 준비물과 비밀번호 힌트를 모아 중앙 현관으로 나간다. 깜빡이는 형광등과 안경 쓴 선생님, 배구선수 괴물이 돌아다니는 가벼운 공포 분위기. 백룸, 학교 괴담, 교육용 탈출 게임.">
 
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=guide15">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -36,6 +36,7 @@
       <button id="btn-pause" title="일시정지 (Esc)">⏸</button>
     </div>
   </div>
+  <div id="guide-demo" class="hidden"></div>
   <div id="crosshair"></div>
   <div id="prompt"></div>
   <div id="danger">무언가 가까이 있다…</div>
@@ -48,6 +49,16 @@
     <button id="t-run">달리기</button>
   </div>
 </div>
+
+<section id="scr-guide" class="screen" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div id="guide-spot" aria-hidden="true"></div>
+  <div id="guide-card">
+    <div class="guide-top"><span>탈출 안내</span><div class="guide-track"><div id="guide-progress"></div></div><span id="guide-step"></span></div>
+    <div aria-live="polite"><h2 id="guide-title"></h2><div id="guide-text"></div></div>
+    <div class="guide-nav"><button id="guide-back">← 이전</button><button id="guide-next" class="big">다음 →</button></div>
+  </div>
+  <button id="guide-skip">튜토리얼 건너뛰기 »</button>
+</section>
 
 <!-- ===== 시작 화면 ===== -->
 <section id="scr-title" class="screen on">
@@ -201,6 +212,7 @@
     <div class="menu">
       <button id="btn-resume" class="big">계속하기</button>
       <button id="btn-howto2">게임 방법</button>
+      <button id="btn-guide">튜토리얼 다시 보기</button>
       <button id="btn-restart">처음부터 다시</button>
     </div>
     <div class="vol">

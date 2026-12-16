@@ -531,3 +531,56 @@ button:disabled{cursor:not-allowed}
 .class-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:1140px;margin:0 auto 14px;padding:0 14px;font-size:15px}
 #class-open{background:#17443f;color:#ffedb2;border:1px solid #c7d9b7;border-radius:10px;padding:9px 13px}
 @media(max-width:620px){.title-box .title-foot{flex-wrap:wrap;justify-content:center;left:2%;right:2%;top:10px}#class-open,.title-box .title-foot .mini{font-size:12px;padding:7px 6px}}
+
+/* 처음 플레이할 때 실제 HUD 위에서 진행하는 안내 */
+#scr-guide{z-index:40;isolation:isolate;overflow:hidden;color:#f6f4df}
+#guide-spot{position:absolute;pointer-events:none;border:3px solid #ffdd79;border-radius:14px;
+ box-shadow:0 0 0 150vmax #01101da8,0 0 22px #ffd56aab}
+#guide-card{position:relative;box-sizing:border-box;width:min(438px,91vw);max-height:calc(100dvh - 168px);
+ overflow:auto;background:linear-gradient(125deg,#113e40,#062632 84%);border:1px solid #b4e6d385;
+ border-radius:16px;box-shadow:0 15px 42px #0007,0 0 0 5px #09222ab3;
+ padding:22px 25px 25px;word-break:keep-all;line-height:1.6}
+.guide-top,.guide-nav{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.guide-top{color:#ffdc83;font-weight:800;font-size:14px;letter-spacing:.05em}
+.guide-track{flex:1;background:#fff2;border-radius:8px;overflow:hidden;height:5px}
+#guide-progress{height:100%;background:#ffcd60;transition:width .2s}
+#guide-title{margin:14px 0 6px;font-size:clamp(20px,2.8vw,24px);color:#fff9e9;line-height:1.35;letter-spacing:-.04em}
+#guide-text{font-size:17px;color:#d9e9e4;line-height:1.7;letter-spacing:-.015em}
+#guide-text b{color:#ffdf83}
+.guide-key,.guide-items{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:15px;
+ background:#02131e80;border-radius:9px;padding:10px 12px}
+.guide-key b{color:#45e6c7!important}
+.guide-items{grid-template-columns:repeat(5,1fr);justify-items:center}
+.guide-items img{height:44px;width:100%;object-fit:contain}
+.guide-nav{margin-top:20px}
+.guide-nav button,#guide-skip{min-height:44px;font-size:16px;padding:8px 18px}
+#guide-next{min-width:114px}
+#guide-skip,#guide-back{background:#082130ee;color:#fff9df;border-color:#c2d9d880;box-shadow:none}
+#guide-skip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(15px,env(safe-area-inset-bottom));font-size:15px}
+#guide-skip:enabled:hover,#guide-back:enabled:hover{background:#22525a}
+#guide-back:disabled{opacity:.38}
+.guiding #touch,.guiding #crosshair,.guiding #toast,.guiding #resume-tip{display:none!important}
+@media(min-width:700px) and (max-width:1000px){
+ #scr-guide.side #guide-card{margin-right:224px}
+}
+@media(max-width:699px) and (min-height:571px){
+ #scr-guide.side #guide-card{margin-top:175px;max-height:calc(100dvh - 326px)}
+ .guiding #stamina{bottom:78px}
+ #guide-card{padding:16px 18px}
+ .guide-key{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-height:570px){
+ #scr-guide.side #guide-card{margin-right:170px;width:min(440px,100vw - 200px)}
+ #guide-card{padding:12px 18px 16px;max-height:calc(100dvh - 125px)}
+ #guide-title{margin-top:6px;font-size:19px}
+ #guide-text{font-size:15px;line-height:1.5}
+ .guide-nav,.guide-key{margin-top:10px}
+ .guide-key{font-size:13px;padding:5px 8px}
+ #guide-skip{font-size:13px;padding:5px 10px;right:7px;bottom:7px}
+}
+
+#guide-demo{position:absolute;left:50%;top:13%;transform:translateX(-50%);background:#092430ee;
+ padding:8px 15px;color:#ffdf83;white-space:nowrap;border-radius:12px;font-weight:700}
+@media(max-width:699px),(max-height:570px){
+ #guide-demo{top:12px;left:50%;font-size:14px}
+}

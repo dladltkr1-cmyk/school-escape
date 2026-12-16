@@ -262,6 +262,67 @@
     UI.show('scr-setup');
   };
 
+  // 수업 중에는 새로 연 화면마다 한 번만 자동 안내하고, 일시정지에서 다시 볼 수 있다.
+  UI.tutorial = function (G, done, replay) {
+    const use = G.touch ? '조사 버튼' : 'E 키';
+    const steps = [
+      ['hud-hearts', '하트는 내 목숨이에요',
+        '괴물에게 잡히면 하트가 하나 줄어요. 하트가 남아 있으면 교실에서 다시 시작하고, 모은 물건과 맞힌 문제는 그대로예요.'],
+      ['stamina', '초록 막대는 달리기 체력이에요',
+        (G.touch ? '왼쪽 조이스틱으로 움직이고 오른쪽 화면을 밀어 둘러봐요. 달리기 버튼을 눌러 뛰거나 걸어요.' :
+        'WASD나 방향키로 움직이고 마우스로 둘러봐요. Shift를 누른 채 움직이면 달려요.') +
+        ' <b>걸으면 체력이 다시 차요.</b> 뛰는 소리는 괴물이 들을 수 있어요.'],
+      ['hud-items', '준비물 5개를 모아요',
+        '물건 가까이 가면 자동으로 챙겨요. 오른쪽 그림이 컬러로 바뀌면 찾은 거예요.',
+        '<div class="guide-items">' + G.level.items.map(it => `<img src="${it.icon}" alt="${it.name}">`).join('') + '</div>'],
+      ['hud-hints', '파란 상자 4개를 열어요',
+        `상자 앞에서 <b>${use}</b>를 누르고 2문제를 맞히면 힌트가 나와요. 수첩에서 쪽지 4장의 계산을 풀면 <b>현관 비밀번호 네 자리</b>를 알 수 있어요.`],
+      ['minimap-box', '지도에서 길을 찾아요',
+        '흰 화살표가 나예요. 지나간 곳만 밝혀져요. ' + (G.touch ? '지도를 누르면 커져요.' : 'M 키로 크게 볼 수 있어요.') +
+        (G.cfg.difficulties[G.difficulty].mapMonsters ? ' 순한맛에서는 가까운 괴물이 빨간 점으로 보여요.' : ''),
+        '<div class="guide-key"><span>🟥 잠긴 문</span><span>🟩 열린 문</span><span>🟪 닫은 문</span><span>🟡 준비물</span><span>🔵 힌트 상자</span><span><b>▬</b> 현관 출구</span></div>'],
+      ['guide-demo', '쫓기면 문을 닫아요',
+        `잠긴 문은 1문제를 맞히면 열려요. 방에 들어서자마자 <b>${use}</b>를 누르면 뒤돌지 않아도 문이 닫혀요. 바깥 괴물이 떠나면 문을 보고 다시 열어요. <b>준비물과 힌트를 다 모으면 중앙 현관으로!</b>`]
+    ];
+    let index = 0;
+    const root = $('scr-guide'), spot = $('guide-spot'), next = $('guide-next');
+    function locate() {
+      const rect = $(steps[index][0]).getBoundingClientRect();
+      Object.assign(spot.style, { left:rect.left-5+'px', top:rect.top-5+'px',
+        width:rect.width+10+'px', height:rect.height+10+'px' });
+    }
+    function show() {
+      const [id,title,body,extra] = steps[index];
+      root.classList.toggle('side', index >= 2 && id !== 'guide-demo');
+      $('guide-demo').classList.toggle('hidden', id !== 'guide-demo');
+      $('guide-demo').textContent = G.touch ? '[조사]  5학년 1반 · 문 닫기' : '[E]  5학년 1반 · 문 닫기';
+      $('guide-step').textContent = (index+1) + ' / ' + steps.length;
+      $('guide-progress').style.width = ((index+1)/steps.length*100)+'%';
+      $('guide-title').textContent = title;
+      $('guide-text').innerHTML = body + (extra || '');
+      $('guide-back').disabled = index === 0;
+      next.textContent = index < steps.length-1 ? '다음 →' : replay ? '닫기' : '출발!';
+      $('guide-card').scrollTop = 0;
+      locate();
+    }
+    function finish() {
+      if (G.state !== 'tutorial') return;
+      removeEventListener('resize', locate);
+      document.body.classList.remove('guiding');
+      $('guide-demo').classList.add('hidden');
+      $('hud').inert = false;
+      UI.hide('scr-guide'); done();
+    }
+    $('guide-back').onclick = () => { if (index) { index--; show(); } };
+    next.onclick = () => { if (index < steps.length-1) { index++; show(); } else finish(); };
+    $('guide-skip').onclick = finish;
+    $('hud').inert = true;
+    document.body.classList.add('guiding');
+    UI.show('scr-guide'); show();
+    addEventListener('resize', locate);
+    next.focus();
+  };
+
   /* ---------- 하트 ---------- */
   UI.hearts = function (cur, max, breakIndex) {
     $('hud-hearts').innerHTML = Array.from({ length: max }, (_, i) =>

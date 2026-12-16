@@ -125,6 +125,14 @@
   document.addEventListener('mouseup', () => { dragging = false; });
 
   document.addEventListener('keydown', e => {
+    if (G.state === 'tutorial') {
+      if (e.code === 'Escape') $('guide-skip').click();
+      if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+        e.preventDefault();
+        if (!e.repeat) $(e.code === 'ArrowRight' ? 'guide-next' : 'guide-back').click();
+      }
+      return;
+    }
     keys[e.code] = true;
     if (e.code === 'Tab') e.preventDefault();
     if (G.state === 'play') {
@@ -496,12 +504,33 @@
     UI.show('scr-intro');
   }
   $('btn-start').onclick = () => { SFX.init(); openSetup(); };
+  let introduced = false;
+  function guide(replay) {
+    G.state = 'tutorial';
+    MINIMAP.toggle(false);
+    G.roomName = world.roomNameAt(P.x,P.z);
+    UI.updateHud(G);
+    UI.tutorial(G, () => {
+      if (replay) { G.state = 'pause'; UI.show('scr-pause'); }
+      else beginRun();
+    }, replay);
+  }
+  function beginRun() {
+    backToPlay();
+    UI.toast('잠긴 문은 <b>1문제</b>, 파란 상자는 <b>2문제</b>!<br>준비물 5개와 힌트 4개를 모두 모으자.', 4500);
+  }
+  $('btn-guide').onclick = () => {
+    UI.hide('scr-pause'); guide(true);
+  };
   $('scr-intro').addEventListener('click', () => {
     if (G.state !== 'intro') return;
     SFX.init(); SFX.playBgm(true);
     UI.hide('scr-intro'); $('hud').classList.remove('hidden');
-    resetGame(true); G.state = 'play'; lockPointer(); MINIMAP.reveal(P.x, P.z);
-    UI.toast('잠긴 문은 <b>1문제</b>, 파란 상자는 <b>2문제</b>!<br>준비물 5개와 힌트 4개를 모두 모으자.', 4500);
+    resetGame(true); MINIMAP.reveal(P.x, P.z);
+    camera.position.set(P.x, CFG.player.height, P.z);
+    camera.rotation.set(P.pitch,P.yaw,0);
+    if (introduced) return beginRun();
+    introduced = true; guide(false);
   });
 
   /* ---------- 매 프레임 ---------- */
