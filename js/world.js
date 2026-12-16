@@ -207,6 +207,7 @@
 
     /* ---- 7. 문 ---- */
     const decor = new Merger();
+    const roomDoors = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = ch(x, y); if (c !== 'D' && c !== 'd') continue;
       const horiz = isWallCh(ch(x - 1, y)) && isWallCh(ch(x + 1, y)); // 벽이 가로로 이어짐 → 문짝도 가로
@@ -225,7 +226,12 @@
       let roomName = null, corridorSide = null;
       sides.forEach(([sx, sy]) => {
         const ri = cellRoom[idx(sx, sy)];
-        if (ri >= 0) roomName = world.rooms[ri].name; else corridorSide = [sx, sy];
+        if (ri >= 0) {
+          roomName = world.rooms[ri].name;
+          door.roomIndex = ri;
+          door.inX = sx - x; door.inZ = sy - y;
+          roomDoors[ri] = door;
+        } else corridorSide = [sx, sy];
       });
       door.room = roomName;
       if (roomName && corridorSide) {
@@ -477,27 +483,46 @@
       const ri = cellRoom[idx(x, y)]; return ri >= 0 ? world.rooms[ri].name : '복도';
     };
 
-    world.openDoor = function (door) {
-      door.open = true; door.locked = false; door.opening = true;
-      solid[idx(door.x, door.y)] = 0; opaque[idx(door.x, door.y)] = 0;
+    // 모든 방은 출입문이 하나다. 잠금 해제 여부와 문이 열린 상태를 따로 관리한다.
+    world.closedRoom = function (p) {
+      const ri = cellRoom[idx(...world.toCell(p.x,p.z))];
+      return roomDoors[ri] && !roomDoors[ri].open ? ri : -1;
     };
-    world.resetDoors = function () {
-      world.doors.forEach(d => {
-        if (!d.wasLocked) return;
-        d.open = false; d.locked = true; d.opening = false; d.slide = 0;
-        d.mesh.position.set(d.cx, 1.25, d.cz); d.mesh.material = mats.doorLocked;
-        solid[idx(d.x, d.y)] = 1; opaque[idx(d.x, d.y)] = 1;
+    function setDoor(d, open, locked, instant) {
+      d.open = open; d.locked = locked;
+      solid[idx(d.x,d.y)] = opaque[idx(d.x,d.y)] = open ? 0 : 1;
+      d.mesh.material = locked ? mats.doorLocked : mats.doorOpen;
+      if (instant) d.slide = +open;
+      d.opening = !instant;
+      placePanel(d);
+    }
+    function placePanel(d) {
+      d.mesh.position[d.horiz ? 'x' : 'z'] = (d.horiz ? d.cx : d.cz) + (CS + .03) * d.slide;
+    }
+    world.openDoor = d => setDoor(d, true, false, false);
+    world.closeDoor = function (d, player, monsters) {
+      // 문턱까지 들어선 학생은 안쪽으로, 아직 들어오지 못한 괴물은 복도 쪽으로 밀어낸다.
+      const clear = (p, radius, side) => {
+        const dx = p.x - d.cx, dz = p.z - d.cz, pad = CS / 2 + radius + .01;
+        if (Math.abs(dx) >= pad || Math.abs(dz) >= pad) return;
+        p.x = d.cx + d.inX * side * pad; p.z = d.cz + d.inZ * side * pad;
+      };
+      clear(player, cfg.player.radius, 1);
+      monsters.forEach(m => {
+        const depth = (m.pos.x - d.cx)*d.inX + (m.pos.z - d.cz)*d.inZ;
+        clear(m.pos, .32, depth >= CS/2 ? 1 : -1);
       });
+      setDoor(d, false, false, false);
+      monsters.forEach(m => m.onDoorClosed(player, d));
     };
     world.doors.forEach(d => { d.wasLocked = d.locked; });
-
+    world.resetDoors = () => world.doors.forEach(d => setDoor(d,!d.wasLocked,d.wasLocked,true));
     world.updateDoors = function (dt) {
       world.doors.forEach(d => {
         if (!d.opening) return;
-        d.slide = Math.min(1, d.slide + dt * 1.6);
-        d.mesh.material = mats.doorOpen;
-        d.mesh.position[d.horiz ? 'x' : 'z'] = (d.horiz ? d.cx : d.cz) + (CS + 0.03) * d.slide;
-        if (d.slide >= 1) d.opening = false;
+        d.slide = d.open ? Math.min(1,d.slide + dt*1.6) : Math.max(0,d.slide - dt*3.5);
+        placePanel(d);
+        if (d.slide === +d.open) d.opening = false;
       });
     };
 

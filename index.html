@@ -25,7 +25,7 @@
   <div id="hud-tr">
     <div id="minimap-box" title="지도 (M)">
       <canvas id="minimap"></canvas>
-      <div id="minimap-legend">🟡 준비물 · 🔵 힌트 상자 · 🔴 잠긴 문 · 🟢 출구<span class="small"> — M 또는 지도를 눌러 닫기</span></div>
+      <div id="minimap-legend">🟡 준비물 · 🔵 힌트 상자 · 🟥 잠긴 문 · 🟩 열린 문 · 🟪 닫은 문 · <span style="color:#45e6c7">▬ 현관 출구</span><span class="small"> — M 또는 지도를 눌러 닫기</span></div>
     </div>
     <div id="hud-items"></div>
     <div id="hud-hints">📝 힌트 0 / 4</div>
@@ -75,6 +75,7 @@
     <ol class="rules">
       <li>학교 곳곳에서 <b>준비물 5개</b>를 모두 모으세요.</li>
       <li>잠긴 문은 <b>1문제</b>를 맞혀야 열려요. 틀리면 불이 꺼지고 괴물이 소리를 듣고 와요!</li>
+      <li>방에 들어서서 <b>E 또는 조사</b>로 문을 닫으면 바깥 괴물이 들어오지 못해요. 다시 열 때는 문제를 풀지 않아도 돼요.</li>
       <li>파란 상자 앞에서 <b>E 또는 조사</b>를 누르세요. 상자마다 <b>2문제</b>를 맞히면 힌트가 나와요.</li>
       <li><b>준비물 5개와 힌트 4개</b>를 모두 모으세요. 쪽지의 계산을 풀고 중앙 현관에 비밀번호를 입력하면 탈출!</li>
       <li><b>안경쌤</b>과 <b>스파이크맨</b>에게 잡히면 <b>하트 ❤️가 하나</b> 줄고 교실에서 다시 시작해요. 하트를 다 잃으면 끝!</li>
@@ -258,7 +259,7 @@
 <script src="js/world.js?v=guide15"></script>
 <script src="js/monsters.js?v=guide15"></script>
 <script src="js/ui.js?v=guide15"></script>
-<script src="js/minimap.js"></script>
+<script src="js/minimap.js?v=guide15"></script>
 <script src="js/classpack.js?v=366"></script>
 <!-- WebGL이 꺼진 기기에서만 쓰는 3D 렌더러를 게임 초기화 전에 등록 -->
 <script src="js/software.js?v=guide15"></script>

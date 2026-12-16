@@ -34,7 +34,7 @@
     document.getElementById('minimap-box').classList.toggle('big', M.big);
     resize();
   };
-  M.reset = function () { if (seen) seen.fill(0); drawT = 0; };
+  M.reset = function () { if (seen) seen.fill(0); lastCell = -1; drawT = 0; };
 
   const isWall = c => c === '#' || c === 'E';
   function revealCell(x, y) { if (x >= 0 && y >= 0 && x < world.W && y < world.H) seen[world.idx(x, y)] = 1; }
@@ -50,7 +50,7 @@
       const [x, y] = q.shift();
       revealAround(x, y);
       const d = doorAt.get(world.idx(x, y));
-      if (d && d.locked && !(x === cx && y === cy)) continue; // 잠긴 문 너머는 안 보임
+      if (d && !d.open && !(x === cx && y === cy)) continue; // 잠긴 문 너머는 안 보임
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
         const nx = x + dx, ny = y + dy;
         if (Math.hypot(nx - cx, ny - cy) > R || nx < 0 || ny < 0 || nx >= world.W || ny >= world.H) return;
@@ -74,9 +74,9 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = world.idx(x, y); if (!seen[i]) continue;
       const c = world.ch(x, y);
-      if (c === 'E') ctx.fillStyle = '#3ddc84';
+      if (c === 'E') ctx.fillStyle = '#45e6c7';
       else if (isWall(c)) ctx.fillStyle = '#20241f';
-      else if (doorAt.has(i)) ctx.fillStyle = doorAt.get(i).locked ? '#e0473c' : '#6fcf7f';
+      else if (doorAt.has(i)) ctx.fillStyle = doorAt.get(i).locked ? '#ff554c' : doorAt.get(i).open ? '#6fcf7f' : '#c8a2ff';
       else if (c === 'n') ctx.fillStyle = '#e8e8e8';
       else ctx.fillStyle = FLOOR[world.kind[i]] || FLOOR.corridor;
       ctx.fillRect(x * cs, y * cs, cs + 0.5, cs + 0.5);
@@ -97,6 +97,10 @@
         ctx.lineWidth = cs * 0.3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(r.name, mx, my);
         ctx.fillStyle = '#fff8dc'; ctx.fillText(r.name, mx, my);
       });
+    }
+    if (world.exit && M.big && seenAt(world.exit.x,world.exit.z)) {
+      const [x,y] = toPx(world.exit.x,world.exit.z);
+      ctx.fillStyle = '#45e6c7'; ctx.strokeText('출구',x,y-cs); ctx.fillText('출구',x,y-cs);
     }
     const pulse = 0.75 + Math.sin(G.clock * 6) * 0.25;
     itemObjs.forEach(o => { if (!o.taken && seenAt(o.x, o.z)) dot(o.x, o.z, cs * 0.55 * pulse, '#ffd54a', '#5a4500'); });

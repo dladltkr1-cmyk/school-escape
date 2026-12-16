@@ -128,7 +128,7 @@
     keys[e.code] = true;
     if (e.code === 'Tab') e.preventDefault();
     if (G.state === 'play') {
-      if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); interact(); }
+      if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) interact(); }
       if (e.code === 'KeyF') { G.flashOn = !G.flashOn; SFX.tone(1400, 0.04, 'square', 0.05); }
       if (e.code === 'Tab') openNotebook();
       if (e.code === 'KeyM') MINIMAP.toggle();
@@ -181,9 +181,15 @@
     const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
     let best = null, bd = 2.7;
     world.doors.forEach(d => {
-      if (!d.locked) return;
       const dx = d.cx - P.x, dz = d.cz - P.z, dist = Math.hypot(dx, dz);
-      if (dist < bd && (dx * fx + dz * fz) / dist > 0.3) { bd = dist; best = { type: 'door', door: d }; }
+      if (d.open) {
+        const depth = -dx*d.inX - dz*d.inZ;
+        if (depth > .05 && depth <= 3.8 && Math.abs(dx*d.inZ - dz*d.inX) <= 1.8 &&
+            (depth < world.CS/2 || world.cellRoom[world.idx(...world.toCell(P.x,P.z))] === d.roomIndex))
+          best = { type:'door', door:d };
+      } else if (dist < bd && (dx * fx + dz * fz) > dist * .3) {
+        bd = dist; best = { type:'door', door:d };
+      }
     });
     hintObjs.forEach(box => {
       if (box.taken) return;
@@ -201,7 +207,10 @@
   const keyName = () => G.touch ? '조사' : 'E';
   function promptFor(t) {
     if (!t) return '';
-    if (t.type === 'door') return `<b>[${keyName()}]</b> ${t.door.room || ''} 문 — 문제를 풀어 열기`;
+    if (t.type === 'door') {
+      const d = t.door, action = d.locked ? '문제 풀어 열기' : d.open ? '문 닫기' : '문 다시 열기';
+      return `<b>[${keyName()}]</b> ${d.room} · ${action}`;
+    }
     if (t.type === 'chest') return `<b>[${keyName()}]</b> 🔒 힌트 상자 · 정답 ${t.box.solved}/2`;
     if (G.inventory.size < LEVEL.items.length || G.hintsFound.size < hintObjs.length) {
       return `<b>[${keyName()}]</b> 현관 · 준비물 ${G.inventory.size}/5 · 힌트 ${G.hintsFound.size}/4`;
@@ -211,7 +220,16 @@
 
   function interact() {
     const t = findTarget(); if (!t) return;
-    if (t.type === 'door') openQuiz(t.door);
+    if (t.type === 'door') {
+      const d = t.door;
+      if (d.locked) return openQuiz(d);
+      if (d.open) {
+        world.closeDoor(d, P, monsters);
+        UI.toast(monsters.some(m => world.closedRoom(m.pos) === d.roomIndex)
+          ? '조심해! 방 안에 괴물이 있어!' : '문을 닫았다! 밖에 있는 괴물은 못 들어와.', 2100);
+      } else world.openDoor(d);
+      SFX.door();
+    }
     else if (t.type === 'chest') openQuiz(t.box);
     else if (t.type === 'exit') {
       const missing = LEVEL.items.filter(it => !G.inventory.has(it.id)).map(it => it.name);

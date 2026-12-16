@@ -382,7 +382,7 @@
     this.pos = { x: p.x, z: p.z }; this.yaw = Math.PI; this.state = 'idle'; this.path = null; this.repath = 0;
     this.lost = 0; this.wait = 0; this.talkT = 3 + Math.random() * 4; this.bubbleT = 0; this.stepAcc = 0;
     this.bubble.visible = false;
-    this.awake = 0; this.lastSeen = null; this.speed = 0;
+    this.dismissT = 0; this.awake = 0; this.lastSeen = null; this.speed = 0;
     this.root.position.set(this.pos.x, 0, this.pos.z);
     this.root.rotation.y=this.yaw;
     this.model.phase=this.model.motion=this.model.time=this.model.alert=this.model.reach=this.model.look=0;
@@ -397,17 +397,37 @@
     this.bubble.visible = true; this.bubbleT = 2.6;
   };
 
-  Monster.prototype.pickPatrol = function (player) {
+  Monster.prototype.onDoorClosed = function (player, door) {
+    const w = this.world;
+    // 닫힌 문으로 가던 경로는 즉시 버리고, 문밖에서 잠시 기다린 뒤 멀리 순찰한다.
+    if (this.path?.some(([x,y]) => x === door.x && y === door.y)) this.path = null;
+    if (w.closedRoom(this.pos) === w.closedRoom(player)) return;
+    if (this.state !== 'chase' && this.state !== 'search' &&
+        Math.hypot(this.pos.x-door.cx,this.pos.z-door.cz) > 6) return;
+    this.state = 'waiting'; this.dismissT = 3;
+    this.lastSeen = this.path = null;
+    this.wait = this.repath = this.lost = 0;
+    this.bubble.visible = false; this.bubbleT = 0;
+  };
+
+  Monster.prototype.pickPatrol = function (player, away = false) {
     const w = this.world, [mx, my] = w.toCell(this.pos.x, this.pos.z);
+    const room = w.closedRoom(this.pos);
+    const pool = room >= 0 ? w.rooms[room].cells : this.zone;
+    const zone = pool.filter(([x,y]) => !w.isBlocked(x,y) &&
+      (room >= 0 || w.closedRoom(w.cellCenter(x,y)) < 0));
+    if (!zone.length) return;
+    const [px,py] = w.toCell(player.x,player.z);
+    const far = away ? zone.filter(([x,y]) => Math.hypot(x-px,y-py) >= 7) : [];
     for (let tries = 0; tries < 6; tries++) {
       let target;
-      const [px, py] = w.toCell(player.x, player.z);
+      if (far.length) target = far[(Math.random() * far.length) | 0];
       // 가끔은 플레이어 근처를 순찰(긴장감)
-      if (Math.random() < (this.type === 'teacher' ? 0.4 : 0.3)) {
-        const near = this.zone.filter(([x, y]) => Math.abs(x - px) + Math.abs(y - py) < 9);
+      if (!target && Math.random() < (this.type === 'teacher' ? 0.4 : 0.3)) {
+        const near = zone.filter(([x, y]) => Math.abs(x - px) + Math.abs(y - py) < 9);
         if (near.length) target = near[(Math.random() * near.length) | 0];
       }
-      if (!target) target = this.zone[(Math.random() * this.zone.length) | 0];
+      if (!target) target = zone[(Math.random() * zone.length) | 0];
       const path = w.path(mx, my, target[0], target[1]);
       if (path && path.length) { this.path = path; return; }
     }
@@ -423,10 +443,18 @@
     // 보기: 시야 거리 + 시야각 + 벽에 안 가림
     const facing = Math.cos(this.yaw) * dz + Math.sin(this.yaw) * dx; // 앞쪽 성분
     const inFov = dist < 3.5 || facing / (dist || 1) > Math.cos(Math.PI * 0.4);
-    const sees = dist < this.mc.sight * sightK && inFov && w.lineOfSight(this.pos.x, this.pos.z, P.x, P.z);
+    const separated = w.closedRoom(P) !== w.closedRoom(this.pos);
+    const sees = !separated && dist < this.mc.sight * sightK && inFov && w.lineOfSight(this.pos.x, this.pos.z, P.x, P.z);
     // 듣기: 달리기 소리, 오답 소리
-    const hears = G.noise > 0 && dist < G.noise;
+    const hears = !separated && G.noise > 0 && dist < G.noise;
 
+    if (this.state === 'waiting' && !sees) {
+      this.dismissT -= dt;
+      if (this.dismissT <= 0) {
+        this.state = 'patrol';
+        this.pickPatrol(P, true);
+      }
+    }
     if (sees) {
       if (this.state !== 'chase') {
         this.say('chase', true);
@@ -436,14 +464,14 @@
     } else if (this.state === 'chase') {
       this.lost += dt;
       if (this.lost > this.mc.giveUp) { this.state = 'search'; this.path = null; this.say('lost'); }
-    } else if (hears && this.state !== 'chase') {
+    } else if (hears && this.state !== 'chase' && this.state !== 'waiting') {
       this.state = 'search'; this.lastSeen = { x: P.x, z: P.z }; this.path = null;
     }
 
     let speed = this.mc.walk;
     if (this.state === 'chase') speed = this.mc.chase;
     else if (this.state === 'search') speed = (this.mc.walk + this.mc.chase) / 2;
-    speed *= scale;
+    speed *= scale * .95; // 모든 난이도에서 순찰·수색·추격 속도 5% 완화
 
     // 목표 정하기
     let goal = null;
@@ -512,7 +540,7 @@
     this.animate(dt, this.speed, dist, Math.atan2(Math.sin(bearing),Math.cos(bearing)));
 
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble.visible = false; }
-    return dist;
+    return separated ? undefined : dist;
   };
 
   // 걸음의 지지 구간에서는 발을 지면에 고정하고, 반대쪽 무릎만 굽힌다.
