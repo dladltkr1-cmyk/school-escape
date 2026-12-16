@@ -340,7 +340,10 @@
   // 현재 열려 있는 길에서 순찰 가능한 칸만 뽑는다. 시작 교실과 문 바로 앞은 비운다.
   Monster.placeAll = function (list, w, player) {
     const cells = [], gym = [], halls = [], court = [], seen = new Set();
-    const queue = [w.spawns.player], startRoom = w.cellRoom[w.idx(...w.spawns.player)];
+    const startRoom = w.cellRoom[w.idx(...w.spawns.player)];
+    // 부활 시 첫 교실 문이 닫힌 경우에도 복도에서 순찰 구역을 탐색한다.
+    const firstDoor = w.doors.find(d => d.roomIndex === startRoom);
+    const queue = [[firstDoor.x - firstDoor.inX, firstDoor.y - firstDoor.inZ]];
     const candidates = (x,y) => {
       const p = w.cellCenter(x,y);
       return w.cellRoom[w.idx(x,y)] !== startRoom && /[.ctsmglheTV]/.test(w.ch(x,y))
@@ -372,6 +375,7 @@
       if (fresh.length) options = fresh;
       m.spawn = options[Math.floor(Math.random()*options.length)] || w.spawns[m.type];
       used.push(m.spawn);
+      m.halls = halls;
       m.zone = gym.includes(m.spawn) ? court : halls;
       m.reset();
     });
@@ -414,8 +418,11 @@
     const w = this.world, [mx, my] = w.toCell(this.pos.x, this.pos.z);
     const room = w.closedRoom(this.pos);
     const pool = room >= 0 ? w.rooms[room].cells : this.zone;
-    const zone = pool.filter(([x,y]) => !w.isBlocked(x,y) &&
-      (room >= 0 || w.closedRoom(w.cellCenter(x,y)) < 0));
+    const available = ([x,y]) => !w.isBlocked(x,y) &&
+      (room >= 0 || w.closedRoom(w.cellCenter(x,y)) < 0);
+    let zone = pool.filter(available);
+    // 체육관에서 복도로 따라 나온 뒤 체육관 문이 닫히면 복도를 순찰한다.
+    if (!zone.length && room < 0) zone = this.halls.filter(available);
     if (!zone.length) return;
     const [px,py] = w.toCell(player.x,player.z);
     const far = away ? zone.filter(([x,y]) => Math.hypot(x-px,y-py) >= 7) : [];
