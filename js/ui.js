@@ -211,10 +211,14 @@
   UI.setup = function (cat, sel, opt) {
     const CFG = window.GAME_CONFIG, LEVELS = ['기초', '기본', '심화'];
     const locked = !!sel.locked;
+    const gameLocked = locked && !sel.chooseGame;
     const toggle = (arr, v, on) => { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); };
     const dis = locked ? 'disabled' : '';
     function render() {
       $('setup-lock').classList.toggle('hidden', !locked);
+      $('setup-lock').textContent = sel.chooseGame
+        ? '🔒 선생님이 출제 범위를 정했어요. 게임 난이도만 골라 보세요.'
+        : '🔒 선생님이 출제 범위와 게임 난이도를 정했어요.';
       // 1. 과목
       $('setup-subjects').innerHTML = cat.map(sub => {
         const empty = !sub.count, on = sel.subjects.includes(sub.name);
@@ -237,7 +241,7 @@
       // 4. 게임 난이도
       $('setup-diff').innerHTML = Object.keys(CFG.difficulties).map(k => {
         const d = CFG.difficulties[k];
-        return `<button class="diff-card ${sel.difficulty === k ? 'on' : ''}" data-diff="${k}" ${dis}>
+        return `<button class="diff-card ${sel.difficulty === k ? 'on' : ''}" data-diff="${k}" aria-pressed="${sel.difficulty === k}" ${gameLocked ? 'disabled' : ''}>
           <div class="dc-name">${d.emoji} ${d.label}</div><div class="dc-hearts">${'❤️'.repeat(d.hearts)}</div><div class="dc-desc">${d.desc}</div></button>`;
       }).join('');
       const n = opt.count(sel);
@@ -247,7 +251,7 @@
       document.querySelectorAll('#setup-subjects [data-subj]').forEach(b => b.onclick = () => { toggle(sel.subjects, b.dataset.subj, !sel.subjects.includes(b.dataset.subj)); render(); });
       document.querySelectorAll('#setup-units [data-unit]').forEach(i => i.onchange = () => { toggle(sel.units, i.dataset.unit, i.checked); render(); });
       document.querySelectorAll('#setup-levels [data-lv]').forEach(i => i.onchange = () => { toggle(sel.levels, i.dataset.lv, i.checked); render(); });
-      document.querySelectorAll('#setup-diff [data-diff]').forEach(b => b.onclick = () => { sel.difficulty = b.dataset.diff; render(); });
+      if (!gameLocked) document.querySelectorAll('#setup-diff [data-diff]').forEach(b => b.onclick = () => { sel.difficulty = b.dataset.diff; render(); });
     }
     $('setup-all').disabled = $('setup-none').disabled = locked;
     $('setup-all').onclick = () => { cat.forEach(s => { if (sel.subjects.includes(s.name)) s.units.forEach(u => toggle(sel.units, u.key, true)); }); render(); };
