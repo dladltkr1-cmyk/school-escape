@@ -69,7 +69,7 @@
 <body>
 <div class="head">
   <h1>👩‍🏫 학생용 QR 만들기</h1>
-  <p>범위와 난이도를 고르면, 학생이 QR을 찍었을 때 그 설정으로 게임이 시작돼요. <a href="index.html?v=guide15">← 게임으로</a></p>
+  <p>범위와 난이도를 고르면, 학생이 QR을 찍었을 때 그 설정으로 게임이 시작돼요. <a href="index.html?v=clues16">← 게임으로</a></p>
 </div>
 
 <div class="class-row"><button class="mini" id="class-open" disabled>출제 범위</button><span id="class-note">잠긴 문 6개 × 1문제 + 힌트 상자 4개 × 2문제 = 총 14문제를 맞히면 돼요.</span></div>
@@ -83,7 +83,8 @@
     <div id="t-levels" class="chips"></div>
     <h3><span class="step">4</span> 게임 난이도</h3>
     <div id="t-diff" class="diff-cards"></div>
-    <label class="opt"><input type="checkbox" id="t-lock" checked> 🔒 과목·단원·문제 난이도 잠그기</label>
+    <label class="opt"><input type="checkbox" id="t-lock" checked> 🔒 과목·단원 잠그기</label>
+    <label class="opt choice-opt"><input type="checkbox" id="t-level-choice" checked> 문제 난이도는 학생이 선택</label>
     <label class="opt choice-opt"><input type="checkbox" id="t-choice" checked> 게임 난이도는 학생이 선택</label>
     <p id="t-policy" aria-live="polite"></p>
     <h3><span class="step">5</span> 게임 주소</h3>
@@ -127,7 +128,7 @@
 <script src="js/data/math_u6.js?v=366"></script>
 <script src="js/data/social.js?v=366"></script>
 <script src="js/data/science.js"></script>
-<script src="js/settings.js?v=guide15"></script>
+<script src="js/settings.js?v=clues16"></script>
 <script src="js/lib/qrcode.js"></script>
 <script src="js/classpack.js?v=366"></script>
 <script>
@@ -162,15 +163,16 @@
   $('t-all').onclick = () => { CAT.forEach(s => { if (sel.subjects.includes(s.name)) s.units.forEach(u => toggle(sel.units, u.key, true)); }); render(); };
   $('t-none').onclick = () => { CAT.forEach(s => { if (sel.subjects.includes(s.name)) s.units.forEach(u => toggle(sel.units, u.key, false)); }); render(); };
   $('t-lock').checked = sel.lockRange !== false;
+  $('t-level-choice').checked = sel.studentLevels !== false;
   $('t-choice').checked = sel.studentChoice !== false;
-  $('t-choice').onchange = $('t-lock').onchange = update;
+  $('t-level-choice').onchange = $('t-choice').onchange = $('t-lock').onchange = update;
   $('t-base').oninput = update;
 
   function describe() {
     const parts = [];
     CAT.forEach(sub => { const nos = sub.units.filter(u => sel.subjects.includes(sub.name) && sel.units.includes(u.key)).map(u => u.no); if (nos.length) parts.push(`${sub.name} ${nos.join('·')}단원`); });
     const d = CFG.difficulties[sel.difficulty];
-    return `${parts.join(', ') || '(단원 없음)'} · ${sel.levels.join('·') || '(난이도 없음)'} · ${sel.lockRange && sel.studentChoice ? '게임 난이도 자유 선택' : d.emoji + ' ' + d.label}`;
+    return `${parts.join(', ') || '(단원 없음)'} · ${sel.lockRange && sel.studentLevels ? '문제 난이도 자유 선택' : sel.levels.join('·') || '(난이도 없음)'} · ${sel.lockRange && sel.studentChoice ? '게임 난이도 자유 선택' : d.emoji + ' ' + d.label}`;
   }
   function drawQR(canvas, text, px) {
     const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -183,19 +185,22 @@
   function update() {
     sel.lockRange = $('t-lock').checked;
     sel.studentChoice = $('t-choice').checked;
-    $('t-choice').disabled = !sel.lockRange;
+    sel.studentLevels = $('t-level-choice').checked;
+    $('t-level-choice').disabled = $('t-choice').disabled = !sel.lockRange;
     $('t-policy').textContent = !sel.lockRange ? '학생이 모든 설정을 바꿀 수 있어요.'
-      : sel.studentChoice ? '위에서 고른 난이도로 시작해요. 학생은 순한맛·보통맛·매운맛만 바꿀 수 있어요.'
-      : '게임 난이도까지 선생님이 정한 대로 고정돼요.';
+      : sel.studentLevels && sel.studentChoice ? '과목과 단원만 고정돼요. 학생은 문제 난이도와 게임 난이도를 각각 고를 수 있어요.'
+      : sel.studentLevels ? '학생은 기초·기본·심화 중에서 원하는 난이도를 하나 이상 고를 수 있어요.'
+      : sel.studentChoice ? '학생은 순한맛·보통맛·매운맛만 바꿀 수 있어요.'
+      : '과목과 단원, 두 난이도 모두 선생님이 정한 대로 고정돼요.';
     try { localStorage.setItem(TKEY, JSON.stringify(sel)); localStorage.setItem(TKEY + '-base', $('t-base').value.trim()); } catch (e) {}
     const n = S.pool(BANK, sel).length;
-    $('count').innerHTML = n ? `${n}문제 중에서 나와요` : '<span class="warn">고른 범위에 문제가 없어요</span>';
+    $('count').innerHTML = n ? `${sel.lockRange && sel.studentLevels ? "처음 선택한 난이도 기준 " : ""}${n}문제 중에서 나와요` : '<span class="warn">고른 범위에 문제가 없어요</span>';
     let base = $('t-base').value.trim(), warn = '';
     if (!base) warn = '게임을 GitHub Pages에 올린 뒤 그 주소를 넣어 주세요. (이 페이지를 인터넷 주소로 열면 자동으로 채워져요)';
     else if (!/^https?:\/\//.test(base)) warn = 'https:// 로 시작하는 주소를 넣어 주세요.';
     $('t-basewarn').textContent = warn;
     let url = '';
-    try { const u = new URL(base || 'https://example.invalid/'); if (/\/$/.test(u.pathname)) u.pathname += 'index.html'; u.search = S.toQuery(BANK, sel, sel.lockRange, sel.studentChoice); u.searchParams.set('v','guide15'); u.hash = ''; url = u.href; } catch (e) { url = ''; }
+    try { const u = new URL(base || 'https://example.invalid/'); if (/\/$/.test(u.pathname)) u.pathname += 'index.html'; u.search = S.toQuery(BANK, sel, sel.lockRange, sel.studentChoice, sel.studentLevels); u.searchParams.set('v','clues16'); u.hash = ''; url = u.href; } catch (e) { url = ''; }
     link = warn || !n ? '' : url;
     $('url').value = link || url;
     $('desc').textContent = describe();

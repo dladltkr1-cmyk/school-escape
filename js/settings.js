@@ -5,7 +5,7 @@
        u   = 단원(과목 코드 + 단원 번호). m=수학, s=사회, c=과학 (config.js의 subjects)
        lv  = 문제 난이도 c=기초 b=기본 s=심화
        d   = 게임 난이도 easy / normal / hard
-       lock=1이면 출제 범위를 잠금. choose=1을 함께 쓰면 게임 난이도만 학생이 선택
+       lock=1이면 과목과 단원을 잠금. qlv=1은 문제 난이도, choose=1은 게임 난이도를 학생이 선택
    ========================================================= */
 (function () {
   const CFG = window.GAME_CONFIG;
@@ -68,7 +68,7 @@
   };
 
   // ---- 링크(QR)용 ----
-  S.toQuery = function (bank, sel, lock, chooseGame = false) {
+  S.toQuery = function (bank, sel, lock, chooseGame = false, chooseLevels = false) {
     const cat = S.catalog(bank), units = [];
     cat.forEach(sub => {
       if (!sel.subjects.includes(sub.name)) return;
@@ -79,6 +79,7 @@
     p.set('lv', sel.levels.map(l => LV_CODE[l]).join(''));
     p.set('d', sel.difficulty);
     if (lock) p.set('lock', '1');
+    if (lock && chooseLevels) p.set('qlv', '1');
     if (lock && chooseGame) p.set('choose', '1');
     return p.toString();
   };
@@ -98,6 +99,7 @@
     if (!sel.levels.length) sel.levels = LEVELS.slice();
     if (CFG.difficulties[p.get('d')]) sel.difficulty = p.get('d');
     sel.locked = p.get('lock') === '1';
+    sel.chooseLevels = sel.locked && p.get('qlv') === '1';
     sel.chooseGame = sel.locked && p.get('choose') === '1';
     sel.fromLink = true;
     return sel.units.length ? sel : null;

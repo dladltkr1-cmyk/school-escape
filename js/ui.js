@@ -211,12 +211,16 @@
   UI.setup = function (cat, sel, opt) {
     const CFG = window.GAME_CONFIG, LEVELS = ['기초', '기본', '심화'];
     const locked = !!sel.locked;
+    const levelsLocked = locked && !sel.chooseLevels;
     const gameLocked = locked && !sel.chooseGame;
     const toggle = (arr, v, on) => { const i = arr.indexOf(v); if (on && i < 0) arr.push(v); if (!on && i >= 0) arr.splice(i, 1); };
     const dis = locked ? 'disabled' : '';
     function render() {
       $('setup-lock').classList.toggle('hidden', !locked);
-      $('setup-lock').textContent = sel.chooseGame
+      $('setup-lock').textContent = sel.chooseLevels && sel.chooseGame
+        ? '🔒 과목과 단원은 정해져 있어요. 문제 난이도는 하나 이상, 게임 난이도는 하나를 골라요.'
+        : sel.chooseLevels ? '🔒 문제 난이도만 바꿀 수 있어요. 기초·기본·심화 중 하나 이상 골라요.'
+        : sel.chooseGame
         ? '🔒 선생님이 출제 범위를 정했어요. 게임 난이도만 골라 보세요.'
         : '🔒 선생님이 출제 범위와 게임 난이도를 정했어요.';
       // 1. 과목
@@ -236,7 +240,7 @@
       const units = subs.reduce((a, s) => a.concat(s.units.filter(u => sel.units.includes(u.key))), []);
       $('setup-levels').innerHTML = LEVELS.map(l => {
         const n = units.reduce((a, u) => a + (u.levels[l] || 0), 0);
-        return `<label class="chip lv ${sel.levels.includes(l) ? 'on' : ''}"><input type="checkbox" data-lv="${l}" ${sel.levels.includes(l) ? 'checked' : ''} ${dis}> ${l}<span class="cnt">${n}</span></label>`;
+        return `<label class="chip lv ${sel.levels.includes(l) ? 'on' : ''}"><input type="checkbox" data-lv="${l}" ${sel.levels.includes(l) ? 'checked' : ''} ${levelsLocked ? 'disabled' : ''}> ${l}<span class="cnt">${n}</span></label>`;
       }).join('');
       // 4. 게임 난이도
       $('setup-diff').innerHTML = Object.keys(CFG.difficulties).map(k => {
@@ -245,12 +249,13 @@
           <div class="dc-name">${d.emoji} ${d.label}</div><div class="dc-hearts">${'❤️'.repeat(d.hearts)}</div><div class="dc-desc">${d.desc}</div></button>`;
       }).join('');
       const n = opt.count(sel);
-      $('setup-count').innerHTML = n ? `<b>${n}</b>문제 중에서 나와요` : '<b class="warn">고른 범위에 문제가 없어요</b>';
+      $('setup-count').innerHTML = n ? `<b>${n}</b>문제 중에서 나와요` : !sel.levels.length
+        ? '<b class="warn">문제 난이도를 하나 이상 골라 주세요.</b>' : '<b class="warn">고른 범위에 문제가 없어요</b>';
       $('setup-go').disabled = !n;
       // 이벤트
       document.querySelectorAll('#setup-subjects [data-subj]').forEach(b => b.onclick = () => { toggle(sel.subjects, b.dataset.subj, !sel.subjects.includes(b.dataset.subj)); render(); });
       document.querySelectorAll('#setup-units [data-unit]').forEach(i => i.onchange = () => { toggle(sel.units, i.dataset.unit, i.checked); render(); });
-      document.querySelectorAll('#setup-levels [data-lv]').forEach(i => i.onchange = () => { toggle(sel.levels, i.dataset.lv, i.checked); render(); });
+      if (!levelsLocked) document.querySelectorAll('#setup-levels [data-lv]').forEach(i => i.onchange = () => { toggle(sel.levels, i.dataset.lv, i.checked); render(); });
       if (!gameLocked) document.querySelectorAll('#setup-diff [data-diff]').forEach(b => b.onclick = () => { sel.difficulty = b.dataset.diff; render(); });
     }
     $('setup-all').disabled = $('setup-none').disabled = locked;

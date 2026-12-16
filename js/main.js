@@ -277,10 +277,10 @@
       const nos = sub.units.filter(u => sel.subjects.includes(sub.name) && sel.units.includes(u.key)).map(u => u.no);
       if (nos.length) parts.push(`${sub.name} ${nos.join('·')}단원`);
     });
-    return `${parts.join(', ')} · ${sel.levels.join('·')} · ${sel.chooseGame ? '게임 난이도 자유 선택' : diffOf().label}`;
+    return `${parts.join(', ')} · ${sel.chooseLevels ? '문제 난이도 자유 선택' : sel.levels.join('·')} · ${sel.chooseGame ? '게임 난이도 자유 선택' : diffOf().label}`;
   }
   if (linkSel) {
-    $('title-preset').innerHTML = `${linkSel.locked ? '🔒' : '👩‍🏫'} 선생님이 정한 범위<br><b>${describeSel()}</b> (${G.pool.length}문제)`;
+    $('title-preset').innerHTML = `${linkSel.locked ? '🔒' : '👩‍🏫'} 선생님이 정한 범위<br><b>${describeSel()}</b> (${sel.chooseLevels ? '처음 선택 ' : ''}${G.pool.length}문제)`;
     $('title-preset').classList.remove('hidden');
   }
   function openSetup() {
