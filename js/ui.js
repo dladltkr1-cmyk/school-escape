@@ -281,7 +281,7 @@
         '물건 가까이 가면 자동으로 챙겨요. 오른쪽 그림이 컬러로 바뀌면 찾은 거예요.',
         '<div class="guide-items">' + G.level.items.map(it => `<img src="${it.icon}" alt="${it.name}">`).join('') + '</div>'],
       ['hud-hints', '파란 상자 4개를 열어요',
-        `상자 앞에서 <b>${use}</b>를 누르고 2문제를 맞히면 힌트가 나와요. 수첩에서 쪽지 4장의 계산을 풀면 <b>현관 비밀번호 네 자리</b>를 알 수 있어요.`],
+        `상자 앞에서 <b>${use}</b>를 누르고 2문제를 맞히면 힌트가 나와요. 쪽지 4장의 문제를 풀고 답을 순서대로 놓으면 <b>현관 비밀번호</b>가 돼요. 수첩에서 다시 볼 수 있어요.`],
       ['minimap-box', '지도에서 길을 찾아요',
         '흰 화살표가 나예요. 지나간 곳만 밝혀져요. ' + (G.touch ? '지도를 누르면 커져요.' : 'M 키로 크게 볼 수 있어요.') +
         (G.cfg.difficulties[G.difficulty].mapMonsters ? ' 순한맛에서는 가까운 괴물이 빨간 점으로 보여요.' : ''),
@@ -357,7 +357,7 @@
   UI.notebook = function (G, done) {
     $('nb-items').innerHTML = G.level.items.map(it => `<li class="${G.inventory.has(it.id) ? 'got' : 'miss'}"><img src="${it.icon}" alt="${G.inventory.has(it.id) ? '챙김' : '미발견'}"><span>${G.inventory.has(it.id) ? '✓ ' : ''}${it.name}</span></li>`).join('');
     $('nb-hints').innerHTML = G.level.hints.map((h, i) => G.hintsFound.has(i)
-      ? `<li class="got">${i + 1}. ${UI.fmt(h.text)}</li>` : `<li class="miss">${i + 1}. ??? (아직 못 찾음)</li>`).join('');
+      ? `<li class="got"><b>${i + 1}번째 자리</b> · ${UI.fmt(h.question)}</li>` : `<li class="miss">${i + 1}. ??? (아직 못 찾음)</li>`).join('');
     UI.show('scr-notebook');
     $('scr-notebook').querySelector('.btn-close').onclick = () => { UI.hide('scr-notebook'); done(); };
   };

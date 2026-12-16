@@ -456,7 +456,7 @@
       : '<p>틀린 문제 없이 탈출! 👏</p>';
     $('hud').classList.add('hidden'); UI.show('scr-win');
   }
-  $('btn-again').onclick = () => { UI.hide('scr-win'); G.deaths = 0; resetGame(true); openSetup(); };
+  $('btn-again').onclick = () => { UI.hide('scr-win'); G.deaths = 0; G.state = 'title'; UI.show('scr-title'); openSetup(); };
 
   function resetGame(full) {
     spawnPlayer();
@@ -464,6 +464,7 @@
     if (full) {
       G.maxHearts = diffOf().hearts; G.hearts = G.maxHearts; UI.hearts(G.hearts, G.maxHearts);
       MINIMAP.reset();
+      LEVEL.newClues();
       G.inventory.clear(); G.hintsFound.clear(); G.usedQ.clear();
       G.time = 0; G.answered = 0; G.correct = 0; G.wrong = [];
       itemObjs.forEach(o => { o.taken = false; o.sprite.visible = true; o.ring.visible = true; });
