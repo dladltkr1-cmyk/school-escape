@@ -512,7 +512,7 @@
     world.setDay = function(day){
       if(day && !afternoon){
         afternoon=daylight(world,scene);
-        warmWall=TEX.wall('#fff4dc','#68bcb0');
+        warmWall=TEX.wall('#fff4dc','#68bcb0',true);
       }
       if(afternoon)afternoon.visible=day;
       signs.forEach(([mat,night,sun])=>{mat.map=day?sun:night;});

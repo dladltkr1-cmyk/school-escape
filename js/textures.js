@@ -30,15 +30,24 @@
   T.toTex = toTex;
 
   /* ---------- 벽 ---------- */
-  T.wall = function (top, bottom) {
+  T.wall = function (top, bottom, sunny=false) {
     const c = makeCanvas(256, 384), x = c.getContext('2d');
     x.fillStyle = top || '#d9d2b8'; x.fillRect(0, 0, 256, 384);
     // 아래쪽 걸레받이/징두리 판
     x.fillStyle = bottom || '#5e7f63'; x.fillRect(0, 250, 256, 134);
     x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 246, 256, 6);
     x.fillStyle = '#3a3a32'; x.fillRect(0, 366, 256, 18);
-    // 얼룩
-    for (let i = 0; i < 10; i++) {
+    if(sunny){
+      x.fillStyle='#edc182'; x.fillRect(0,240,256,7);
+      x.fillStyle='#fff7d3'; x.fillRect(0,239,256,2);
+      x.fillStyle='#397478'; x.fillRect(0,368,256,16);
+      x.fillStyle='#35797946';
+      for(let u=0;u<256;u+=32)x.fillRect(u,251,1,115);
+      const g=x.createLinearGradient(0,0,0,384);
+      g.addColorStop(0,'#30648325'); g.addColorStop(.23,'#30648300');
+      g.addColorStop(.8,'#30648300');g.addColorStop(1,'#13486145');
+      x.fillStyle=g;x.fillRect(0,0,256,384);
+    } else for (let i = 0; i < 10; i++) {
       x.fillStyle = `rgba(80,60,20,${rand(0.02, 0.07)})`;
       x.beginPath(); x.ellipse(rand(0, 256), rand(0, 240), rand(10, 50), rand(8, 40), 0, 0, 7); x.fill();
     }

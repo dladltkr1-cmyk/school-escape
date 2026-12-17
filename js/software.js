@@ -8,7 +8,7 @@ window.SchoolSoftwareRenderer = function (canvas) {
  let W,H,img,pix,zbuf,f,hemi,lights,up,S,sun,keyLight;
  this.setPixelRatio=()=>{};
  this.setSize=(w,h)=>{
-   const k=Math.min(1,Math.sqrt(50000/(w*h)));
+   const k=Math.min(1,Math.sqrt((this.preview?260000:50000)/(w*h)));
    W=canvas.width=Math.max(1,Math.round(w*k));
    H=canvas.height=Math.max(1,Math.round(h*k));
    img=ctx.createImageData(W,H);
@@ -92,7 +92,10 @@ window.SchoolSoftwareRenderer = function (canvas) {
  }
 
  this.render=(scene,cam)=>{
-   if(!(G.day && (G.state==='title'||G.state==='intro')) && G.state!=='play'&&G.state!=='dying'&&G.state!=='unlocking'&&G.state!=='tutorial')return;
+   if(!(G.day && (G.state==='title'||G.state==='intro')) && G.state!=='pause' && G.state!=='play'&&G.state!=='dying'&&G.state!=='unlocking'&&G.state!=='tutorial')return;
+   // 멈춰 있는 첫 화면 한 장만 선명하게 그린다.
+   const preview=G.day && (G.state==='title'||G.state==='intro');
+   if(!!this.preview!==preview){this.preview=preview;this.setSize(innerWidth,innerHeight);}
    S=scene;
    S.updateMatrixWorld(true);
    const view=cam.matrixWorldInverse, frustum=new T.Frustum().setFromProjectionMatrix(cam.projectionMatrix);
