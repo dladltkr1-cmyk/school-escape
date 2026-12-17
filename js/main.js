@@ -8,7 +8,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   const G = window.G = {
-    cfg: CFG, level: LEVEL, state: 'title', difficulty: CFG.difficulty,
+    cfg: CFG, level: LEVEL, state: 'title', day:false, difficulty: CFG.difficulty,
     time: 0, clock: 0, inventory: new Set(), hintsFound: new Set(), usedQ: new Set(),
     answered: 0, correct: 0, deaths: 0, wrong: [], pool: BANK.slice(), blackout: 0, globalFlicker: 0, nextGlobal: rand(...CFG.lights.globalFlickerEvery),
     noise: 0, noisePulse: 0, flashOn: true, roomName: '', touch: false, noLock: false,
@@ -30,6 +30,8 @@
   camera.rotation.order = 'YXZ';
   scene.add(camera);
   const hemi = new THREE.HemisphereLight(0x8d97ab, 0x221d16, 0.24); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffefd6,.44);
+  sun.position.set(-5,7,-3); sun.visible=false; scene.add(sun);
   const flashlight = new THREE.SpotLight(0xfff3dc, CFG.lights.flashlight, 17, 0.45, 0.55, 1.3);
   flashlight.position.set(0.2, -0.15, 0.1); camera.add(flashlight); camera.add(flashlight.target); flashlight.target.position.set(0, -0.3, -4);
   function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -78,11 +80,53 @@
   ].forEach(([url, mat, rx, ry]) => TEX.load(url).then(t => {
     if (!t) return;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rx) t.repeat.set(rx, ry);
-    mat.map = t; mat.needsUpdate = true;
+    // 늦게 도착한 밤 벽지가 낮의 벽을 덮지 않게 한다.
+    if(mat===world.mats.wall && world.day)world.nightWall=t;
+    else mat.map=t;
+    mat.needsUpdate = true;
+    if(mat===world.floorMats.corridor)previewDirty=true;
   }));
 
   UI.buildSlots(LEVEL.items);
   $('game-title').textContent = CFG.title; $('game-subtitle').textContent = CFG.subtitle; document.title = CFG.title;
+
+  // 분위기는 이 기기에서 학생이 결정한다. QR의 출제 범위 및 두 난이도와 독립적이다.
+  const modeKey='school-escape-mode-v1';
+  const pickers=['title','setup','pause'];
+  let previewDirty=true;
+  function chooseMode(day){
+    G.day=day;
+    document.body.classList.toggle('day',day);
+    for(const where of pickers){
+      $(where+'-day').setAttribute('aria-pressed',String(day));
+      $(where+'-night').setAttribute('aria-pressed',String(!day));
+    }
+    $('game-subtitle').textContent=day?'햇살 가득한 학교에서 술래를 피해 탈출하자!':CFG.subtitle;
+    $('danger').textContent=day?'술래가 가까이 있어요!':'무언가 가까이 있다…';
+    world.setDay(day);
+    for(const m of monsters)m.setDay(day);
+    hemi.color.setHex(day?0xfff9f1:0x8d97ab);
+    hemi.groundColor.setHex(day?0xc1d7ef:0x221d16);
+    sun.visible=day;
+    scene.background.setHex(day?0xe2f5ee:0x050607);
+    scene.fog.color.copy(scene.background);
+    scene.fog.near=day?8:3;scene.fog.far=day?36:22;
+    G.globalFlicker=G.blackout=0;
+    G.nextGlobal=rand(...CFG.lights.globalFlickerEvery);
+    SFX.setDay(day);
+    previewDirty=true;
+  }
+  for(const where of pickers)for(const mode of ['day','night']){
+    $(where+'-'+mode).onclick=()=>{
+      if(G.day===(mode==='day'))return;
+      chooseMode(mode==='day');
+      try{localStorage.setItem(modeKey,mode);}catch(e){}
+    };
+  }
+  let savedMode;
+  try{savedMode=localStorage.getItem(modeKey);}catch(e){}
+  chooseMode(savedMode==='day');
+  addEventListener('resize',()=>{previewDirty=true;});
 
   /* ---------- 플레이어 ---------- */
   const P = G.player = { x: 0, z: 0, yaw: Math.PI, pitch: 0, stamina: CFG.player.staminaMax, tired: false, bob: 0, stepAcc: 0 };
@@ -137,7 +181,7 @@
     if (e.code === 'Tab') e.preventDefault();
     if (G.state === 'play') {
       if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) interact(); }
-      if (e.code === 'KeyF') { G.flashOn = !G.flashOn; SFX.tone(1400, 0.04, 'square', 0.05); }
+      if (e.code === 'KeyF' && !G.day) { G.flashOn = !G.flashOn; SFX.tone(1400, 0.04, 'square', 0.05); }
       if (e.code === 'Tab') openNotebook();
       if (e.code === 'KeyM') MINIMAP.toggle();
       if (e.code === 'Escape') { if (MINIMAP.big) MINIMAP.toggle(false); else pause(); }
@@ -233,8 +277,9 @@
       if (d.locked) return openQuiz(d);
       if (d.open) {
         world.closeDoor(d, P, monsters);
-        UI.toast(monsters.some(m => world.closedRoom(m.pos) === d.roomIndex)
-          ? '조심해! 방 안에 괴물이 있어!' : '문을 닫았다! 밖에 있는 괴물은 못 들어와.', 2100);
+        const inside=monsters.some(m => world.closedRoom(m.pos) === d.roomIndex);
+        UI.toast(G.day ? (inside?'방 안에 술래가 있어요!':'문을 닫았어요! 밖에 있는 술래는 못 들어와요.')
+          : (inside?'조심해! 방 안에 괴물이 있어!':'문을 닫았다! 밖에 있는 괴물은 못 들어와.'),2100);
       } else world.openDoor(d);
       SFX.door();
     }
@@ -339,9 +384,9 @@
   }
 
   function penalty() {
-    G.blackout = CFG.lights.blackoutOnWrong; SFX.blackout();
+    if(!G.day){ G.blackout = CFG.lights.blackoutOnWrong; SFX.blackout(); }
     G.noisePulse = 0.4; // 괴물들이 소리를 듣고 옴
-    UI.toast('앗! 불이 꺼졌다… 괴물이 소리를 들었다!', 2800);
+    UI.toast(G.day?'앗! 술래가 소리를 들었어요. 자리를 옮겨요!':'앗! 불이 꺼졌다… 괴물이 소리를 들었다!', 2800);
   }
 
   function openNotebook() {
@@ -390,17 +435,18 @@
     G.state = 'dying'; G.dyingT = 0; G.killer = m; G.deaths++;
     G.hearts = Math.max(0, G.hearts - 1);
     UI.hearts(G.hearts, G.maxHearts, G.hearts); SFX.heartLost();
-    UI.caughtFx(true, STAMP[m.type], CFG.scareLevel === 0);
+    UI.caughtFx(true, G.day?'터치!':STAMP[m.type], G.day || CFG.scareLevel === 0);
     MINIMAP.toggle(false); SFX.setIntensity(0);
+    unlockPointer(); UI.prompt(''); $('toast').classList.remove('on');
+    if(G.day)return;
     // 괴물 얼굴이 화면에 꽉 차도록 살짝 뒤로 세우기
     const dx = m.pos.x - P.x, dz = m.pos.z - P.z, d = Math.hypot(dx, dz) || 1;
     m.pos.x = P.x + dx / d * 1.55; m.pos.z = P.z + dz / d * 1.55;
     m.yaw = Math.atan2(-dx, -dz); m.state = 'chase';
     m.root.position.set(m.pos.x, 0, m.pos.z); m.root.rotation.y = m.yaw;
-    unlockPointer(); SFX.caught(); UI.flash('#a00', 700); UI.prompt(''); $('toast').classList.remove('on');
+    SFX.caught(); UI.flash('#a00', 700);
   }
-  function updateDying(dt) {
-    G.dyingT += dt;
+  function scareCamera(dt) {
     const m = G.killer, dx = m.pos.x - P.x, dz = m.pos.z - P.z;
     const wantYaw = Math.atan2(-dx, -dz);
     let d = wantYaw - P.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
@@ -411,19 +457,24 @@
     camera.rotation.set(P.pitch, P.yaw, rand(-shake, shake) * 2);
     const zoom = Math.min(1, G.dyingT / 0.5);                       // 얼굴 쪽으로 확 당겨지는 느낌
     if (CFG.scareLevel > 0) { camera.fov = 72 - 18 * zoom; camera.updateProjectionMatrix(); }
-    if (G.dyingT > 1.6) {
+  }
+  function updateDying(dt) {
+    G.dyingT += dt;
+    const m = G.killer;
+    if(!G.day)scareCamera(dt);
+    if (G.dyingT > (G.day ? 1.2 : 1.6)) {
       $('hud').classList.add('hidden');
-      const tip = '💡 ' + TIPS[(Math.random() * TIPS.length) | 0];
+      const tip = G.day ? '💡 방에 들어가 문을 닫으면 바깥 술래가 잠시 후 떠나요.' : '💡 ' + TIPS[(Math.random() * TIPS.length) | 0];
       if (G.hearts > 0) {
         G.state = 'respawn';
-        $('rs-title').textContent = (CFG.monsters[m.type] || {}).name + '에게 잡혔다!';
+        $('rs-title').textContent = (CFG.monsters[m.type] || {}).name + (G.day?'의 터치!':'에게 잡혔다!');
         UI.bigHearts('rs-hearts', G.hearts, G.maxHearts);
-        $('rs-msg').innerHTML = `${RS_MSG[m.type]}<br>하트 <b>${G.hearts}개</b>가 남았어요. 모은 준비물과 연 문은 그대로예요.`;
+        $('rs-msg').innerHTML = `${G.day?'교실에서 다시 출발해요.':RS_MSG[m.type]}<br>하트 <b>${G.hearts}개</b>가 남았어요. 모은 준비물과 연 문은 그대로예요.`;
         $('rs-tip').textContent = tip;
         UI.show('scr-respawn');
       } else {
         G.state = 'dead'; SFX.playBgm(false);
-        $('dead-msg').innerHTML = DEAD[m.type];
+        $('dead-msg').innerHTML = G.day?'술래에게 마지막 하트를 내줬어요. 다시 도전해 볼까요?':DEAD[m.type];
         $('dead-tip').textContent = tip;
         UI.show('scr-dead');
       }
@@ -450,13 +501,14 @@
       <tr><td>푼 문제</td><td>${G.answered}문제</td></tr>
       <tr><td>맞힌 문제</td><td>${G.correct}문제 (정답률 ${rate}%)</td></tr>
       <tr><td>남은 하트</td><td>${'❤️'.repeat(G.hearts)}${'🖤'.repeat(G.maxHearts - G.hearts)}</td></tr>
+      <tr><td>게임 모드</td><td>${G.day?'탈출 모드 · 낮':'공포 모드 · 밤'}</td></tr>
       <tr><td>게임 난이도</td><td>${diffOf().emoji} ${diffOf().label}</td></tr>`;
     $('win-review').innerHTML = G.wrong.length
       ? '<h3>📌 다시 볼 문제</h3><ul>' + G.wrong.map(w => `<li><b>${UI.qLabel(w.q)}</b> — ${UI.fmt(w.q.q).replace(/<table[\s\S]*?<\/table>|<div class="qbox">[\s\S]*?<\/div>/g, ' … ')}</li>`).join('') + '</ul>'
       : '<p>틀린 문제 없이 탈출! 👏</p>';
     $('hud').classList.add('hidden'); UI.show('scr-win');
   }
-  $('btn-again').onclick = () => { UI.hide('scr-win'); G.deaths = 0; G.state = 'title'; UI.show('scr-title'); openSetup(); };
+  $('btn-again').onclick = () => { UI.hide('scr-win'); G.deaths = 0; G.state = 'title'; previewDirty=true; UI.show('scr-title'); openSetup(); };
 
   function resetGame(full) {
     spawnPlayer();
@@ -499,9 +551,12 @@
 
   const STORY = ['5교시 수학 시간… 너무 졸려서 잠깐 엎드렸을 뿐인데.', '눈을 떠 보니 교실은 캄캄하고, 복도 형광등만 깜빡이고 있다.',
     '현관 문은 비밀번호 자물쇠로 잠겨 있다고 했지…', '내일 준비물도 챙겨야 하는데, 저 멀리서 발소리가 들린다.', '<b>들키면 끝이다.</b>'];
+  const DAY_STORY = ['딩동댕동! 오늘 수업이 끝났다.', '칠판에 커다란 글씨가 보인다. “방과후 술래잡기!”',
+    '술래는 안경쌤과 스파이크맨. 잡히면 하트가 하나씩 줄어든다.',
+    '준비물 5개를 챙기고 파란 상자 4개에서 비밀번호를 찾자.', '<b>중앙 현관까지 가면 성공!</b>'];
   function startIntro() {
     UI.hideAll(); G.state = 'intro';
-    $('story').innerHTML = STORY.map((s, i) => `<p style="animation-delay:${i * 1.1}s">${s}</p>`).join('');
+    $('story').innerHTML = (G.day?DAY_STORY:STORY).map((s, i) => `<p style="animation-delay:${i * 1.1}s">${s}</p>`).join('');
     UI.show('scr-intro');
   }
   $('btn-start').onclick = () => { SFX.init(); openSetup(); };
@@ -540,8 +595,8 @@
     G.time += dt;
     G.blackout = Math.max(0, G.blackout - dt);
     G.globalFlicker = Math.max(0, G.globalFlicker - dt);
-    G.nextGlobal -= dt;
-    if (G.nextGlobal <= 0) { G.globalFlicker = 1.3; SFX.zap(); G.nextGlobal = rand(...CFG.lights.globalFlickerEvery); }
+    if(!G.day)G.nextGlobal -= dt;
+    if (!G.day && G.nextGlobal <= 0) { G.globalFlicker = 1.3; SFX.zap(); G.nextGlobal = rand(...CFG.lights.globalFlickerEvery); }
 
     // 이동
     let ix = 0, iz = 0;
@@ -592,24 +647,46 @@
     UI.danger(danger);
     SFX.setIntensity(monsters.some(m => m.state === 'chase') ? 1 : danger * 0.35);
     heartT -= dt;
-    if (nearest < 11 && heartT <= 0) { SFX.heartbeat(0.4 + danger * 0.6); heartT = 0.45 + nearest * 0.09; }
+    if (!G.day && nearest < 11 && heartT <= 0) { SFX.heartbeat(0.4 + danger * 0.6); heartT = 0.45 + nearest * 0.09; }
 
     G.roomName = world.roomNameAt(P.x, P.z);
     hudT -= dt; if (hudT <= 0) { hudT = 0.1; UI.updateHud(G); }
   }
 
+  // 시작 화면에서는 실제 낮 모델을 복도에 세워 보여 준다. 플레이 좌표와 AI는 건드리지 않는다.
+  function preview(dt){
+    const wide=Math.min(2,camera.aspect);
+    if(wide<=1){
+      camera.position.set(34.6-Math.max(0,.65-wide)*7,1.48,20.76);
+      camera.rotation.set(-.31,-Math.PI/2-.343,0);
+    }else{
+      camera.position.set(36.18-Math.max(0,1.5-wide)*1.2,1.26,20.76);
+      camera.rotation.set(-.04,-Math.PI/2+(wide-1.75)*.28,0);
+    }
+    monsters.forEach((m,i)=>{
+      m.root.position.set(38.61+i*.42,0,21.55+i*1.47);
+      m.root.rotation.y=-Math.PI/2-(i ? .72 : .18);
+      m.bubble.visible=false;
+      Monster.pose(m.model,dt,0,4,false);
+    });
+  }
+
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     G.clock += dt;
     if (G.state === 'play') update(dt);
     else if (G.state === 'dying') updateDying(dt);
     else if (G.state === 'unlocking') updateOpening(dt);
     else if (G.state === 'title' || G.state === 'intro') {
-      // 시작 화면 뒤로 학교가 천천히 보임
-      P.yaw += dt * 0.08;
-      camera.position.set(P.x, CFG.player.height, P.z); camera.rotation.set(0, P.yaw, 0);
+      if(G.day){
+        if(!gl&&!previewDirty)return;
+        previewDirty=false; preview(dt);
+      }else{
+        P.yaw += dt * 0.08;
+        camera.position.set(P.x, CFG.player.height, P.z); camera.rotation.set(0, P.yaw, 0);
+      }
     }
     if (G.state !== 'play') { UI.danger(0); if (G.state !== 'dying') UI.prompt(''); }
 
@@ -622,13 +699,15 @@
     });
     world.updateLights(dt, { time: G.clock, cfg: CFG, monsterPos: monsters.map(m => m.pos), globalFlicker: G.globalFlicker, blackout: G.blackout, player: P });
     const dark = G.blackout > 0 ? 0.12 : (G.globalFlicker > 0 && Math.sin(G.clock * 37) < 0.2 ? 0.45 : 1);
-    hemi.intensity = 0.24 * dark;
+    hemi.intensity = G.day ? .94 : 0.24 * dark;
     SFX.setHum(dark);
-    flashlight.intensity = G.flashOn ? CFG.lights.flashlight * (G.blackout > 0 && Math.random() < 0.12 ? 0.25 : 1) : 0;
+    flashlight.intensity = !G.day && G.flashOn ? CFG.lights.flashlight * (G.blackout > 0 && Math.random() < 0.12 ? 0.25 : 1) : 0;
 
     const tip = G.state === 'play' && !G.touch && !G.noLock && !document.pointerLockElement;
     $('resume-tip').classList.toggle('hidden', !tip);
 
+    if(!gl && G.state==='pause' && !previewDirty)return;
+    if(G.state==='pause')previewDirty=false;
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);

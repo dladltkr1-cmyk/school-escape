@@ -120,7 +120,7 @@
       if (window.SFX) { if (correct) SFX.correct(); else SFX.wrong(); }
       $('q-result').innerHTML = correct
         ? `<div class="ok">정답! 🎉</div><div>${UI.fmt(q.explain || '')}</div>`
-        : `<div class="no">땡! 틀렸어요</div>${note ? `<div><b>${note}</b></div>` : ''}<div>정답: <b>${rightText()}</b></div><div>${UI.fmt(q.explain || '')}</div><div class="small">불이 꺼지고 괴물이 소리를 들었어요! 다음엔 다른 문제가 나와요.</div>`;
+        : `<div class="no">땡! 틀렸어요</div>${note ? `<div><b>${note}</b></div>` : ''}<div>정답: <b>${rightText()}</b></div><div>${UI.fmt(q.explain || '')}</div><div class="small">${window.G?.day?'술래가 소리를 들었어요!':'불이 꺼지고 괴물이 소리를 들었어요!'} 다음엔 다른 문제가 나와요.</div>`;
       $('q-next').style.display = ''; $('q-cancel').style.display = 'none';
       $('q-next').textContent = correct ? nextLabel : '계속 (조심!)';
       ['q-input-row', 'q-frac-row', 'q-multi-row'].forEach(id => { $(id).style.display = 'none'; });
@@ -219,9 +219,9 @@
       $('setup-lock').classList.toggle('hidden', !locked);
       $('setup-lock').textContent = sel.chooseLevels && sel.chooseGame
         ? '🔒 과목과 단원은 정해져 있어요. 문제 난이도는 하나 이상, 게임 난이도는 하나를 골라요.'
-        : sel.chooseLevels ? '🔒 문제 난이도만 바꿀 수 있어요. 기초·기본·심화 중 하나 이상 골라요.'
+        : sel.chooseLevels ? '🔒 문제 난이도를 바꿀 수 있어요. 기초·기본·심화 중 하나 이상 골라요.'
         : sel.chooseGame
-        ? '🔒 선생님이 출제 범위를 정했어요. 게임 난이도만 골라 보세요.'
+        ? '🔒 선생님이 출제 범위를 정했어요. 게임 난이도를 골라 보세요.'
         : '🔒 선생님이 출제 범위와 게임 난이도를 정했어요.';
       // 1. 과목
       $('setup-subjects').innerHTML = cat.map(sub => {
@@ -246,7 +246,7 @@
       $('setup-diff').innerHTML = Object.keys(CFG.difficulties).map(k => {
         const d = CFG.difficulties[k];
         return `<button class="diff-card ${sel.difficulty === k ? 'on' : ''}" data-diff="${k}" aria-pressed="${sel.difficulty === k}" ${gameLocked ? 'disabled' : ''}>
-          <div class="dc-name">${d.emoji} ${d.label}</div><div class="dc-hearts">${'❤️'.repeat(d.hearts)}</div><div class="dc-desc">${d.desc}</div></button>`;
+          <div class="dc-name">${d.emoji} ${d.label}</div><div class="dc-hearts">${'❤️'.repeat(d.hearts)}</div><div class="dc-desc">${d.desc.replace(/괴물이/g,'술래가').replace(/괴물/g,'술래')}</div></button>`;
       }).join('');
       const n = opt.count(sel);
       $('setup-count').innerHTML = n ? `<b>${n}</b>문제 중에서 나와요` : !sel.levels.length
@@ -264,6 +264,7 @@
     $('setup-back').onclick = () => { UI.hide('scr-setup'); opt.back(); };
     $('setup-go').onclick = () => { if (!opt.count(sel)) return; UI.hide('scr-setup'); opt.go(); };
     render();
+    $('scr-setup').querySelector('.setup').scrollTop=0;
     UI.show('scr-setup');
   };
 
@@ -272,11 +273,11 @@
     const use = G.touch ? '조사 버튼' : 'E 키';
     const steps = [
       ['hud-hearts', '하트는 내 목숨이에요',
-        '괴물에게 잡히면 하트가 하나 줄어요. 하트가 남아 있으면 교실에서 다시 시작하고, 모은 물건과 맞힌 문제는 그대로예요.'],
+        '술래에게 잡히면 하트가 하나 줄어요. 하트가 남아 있으면 교실에서 다시 시작하고, 모은 물건과 맞힌 문제는 그대로예요.'],
       ['stamina', '초록 막대는 달리기 체력이에요',
         (G.touch ? '왼쪽 조이스틱으로 움직이고 오른쪽 화면을 밀어 둘러봐요. 달리기 버튼을 눌러 뛰거나 걸어요.' :
         'WASD나 방향키로 움직이고 마우스로 둘러봐요. Shift를 누른 채 움직이면 달려요.') +
-        ' <b>걸으면 체력이 다시 차요.</b> 뛰는 소리는 괴물이 들을 수 있어요.'],
+        ' <b>걸으면 체력이 다시 차요.</b> 뛰는 소리는 술래가 들을 수 있어요.'],
       ['hud-items', '준비물 5개를 모아요',
         '물건 가까이 가면 자동으로 챙겨요. 오른쪽 그림이 컬러로 바뀌면 찾은 거예요.',
         '<div class="guide-items">' + G.level.items.map(it => `<img src="${it.icon}" alt="${it.name}">`).join('') + '</div>'],
@@ -284,10 +285,10 @@
         `상자 앞에서 <b>${use}</b>를 누르고 2문제를 맞히면 힌트가 나와요. 쪽지 4장의 문제를 풀고 답을 순서대로 놓으면 <b>현관 비밀번호</b>가 돼요. 수첩에서 다시 볼 수 있어요.`],
       ['minimap-box', '지도에서 길을 찾아요',
         '흰 화살표가 나예요. 지나간 곳만 밝혀져요. ' + (G.touch ? '지도를 누르면 커져요.' : 'M 키로 크게 볼 수 있어요.') +
-        (G.cfg.difficulties[G.difficulty].mapMonsters ? ' 순한맛에서는 가까운 괴물이 빨간 점으로 보여요.' : ''),
+        (G.cfg.difficulties[G.difficulty].mapMonsters ? ' 순한맛에서는 가까운 술래가 빨간 점으로 보여요.' : ''),
         '<div class="guide-key"><span>🟥 잠긴 문</span><span>🟩 열린 문</span><span>🟪 닫은 문</span><span>🟡 준비물</span><span>🔵 힌트 상자</span><span><b>▬</b> 현관 출구</span></div>'],
       ['guide-demo', '쫓기면 문을 닫아요',
-        `잠긴 문은 1문제를 맞히면 열려요. 방에 들어서자마자 <b>${use}</b>를 누르면 뒤돌지 않아도 문이 닫혀요. 바깥 괴물이 떠나면 문을 보고 다시 열어요. <b>준비물과 힌트를 다 모으면 중앙 현관으로!</b>`]
+        `잠긴 문은 1문제를 맞히면 열려요. 방에 들어서자마자 <b>${use}</b>를 누르면 뒤돌지 않아도 문이 닫혀요. 바깥 술래가 떠나면 문을 보고 다시 열어요. <b>준비물과 힌트를 다 모으면 중앙 현관으로!</b>`]
     ];
     let index = 0;
     const root = $('scr-guide'), spot = $('guide-spot'), next = $('guide-next');
