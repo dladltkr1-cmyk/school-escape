@@ -93,6 +93,96 @@
     return {open, setProgress};
   }
 
+  // 낮 전용 창가. 같은 창틀과 바닥 빛을 여러 곳에서 재사용하며 충돌 지도는 바꾸지 않는다.
+  function daylight(world, scene) {
+    const group = new THREE.Group();
+    group.name = 'afternoon';
+    scene.add(group);
+    const glass = TEX.makeCanvas(1024,384), ctx = glass.getContext('2d');
+    const sky = ctx.createLinearGradient(0,0,0,350);
+    sky.addColorStop(0,'#69bef7'); sky.addColorStop(.64,'#dcf6fe'); sky.addColorStop(1,'#ffffd4');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,1024,384);
+    function oval(color,x,y,w,h) {
+      ctx.fillStyle=color; ctx.beginPath(); ctx.ellipse(x,y,w,h,0,0,Math.PI*2); ctx.fill();
+    }
+    for(const [x,y,r] of [[88,119,69],[295,60,32],[578,135,63],[865,86,55]]){
+      for(let i=-2;i<=2;i++)oval('#fffef4',x+i*r*.76,y,r*(1.1-Math.abs(i)*.27),r*(1-.36*Math.abs(i)));
+      ctx.fillStyle='#fffef4';ctx.fillRect(x-r*1.85,y,r*3.7,16);
+    }
+    for(let i=0;i<9;i++)oval('#93ccd4',i*154,326,180,68+38*Math.cos(i*2));
+    for(let i=0;i<18;i++){
+      const x=60*i, y=223+Math.sin(i*4)*28;
+      ctx.fillStyle=i%3?'#f9efda':'#dce7e9'; ctx.fillRect(x,y,56,135);
+      ctx.fillStyle='#9dc5d9';
+      for(let j=0;j<3;j++)for(let k=0;k<5;k++)ctx.fillRect(x+6+j*17,y+10+20*k,10,12);
+    }
+    for(let i=0;i<42;i++) {
+      const x=i*26, y=342+Math.sin(i*1.42)*18+Math.cos(i*.37)*36;
+      oval('#55ad89',x,y+28,54,58);
+      oval(i%3?'#93d471':'#6ec68a',x-4,y,43,43);
+      oval('#bce77f',x-12,y-22,27,21);
+    }
+    // 창살 모양의 투영과 주위의 옅은 산란광
+    const sun=TEX.makeCanvas(384,256), x=sun.getContext('2d');
+    const halo=x.createRadialGradient(192,128,30,192,128,189);
+    halo.addColorStop(0,'#fffac147');halo.addColorStop(1,'#fffada00');
+    x.fillStyle=halo; x.fillRect(0,0,384,256);
+    x.fillStyle='#fff4b8'; x.shadowColor='#fffbc9'; x.shadowBlur=6;
+    for(let i=0;i<4;i++){
+      x.fillRect(24+85*i,27,80,53); x.fillRect(24+85*i,86,80,146);
+    }
+    const pane = new THREE.PlaneGeometry(4.25,1.68);
+    const patch = new THREE.PlaneGeometry(4.8,3.28).rotateX(-Math.PI/2);
+    const p=patch.attributes.position;
+    for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)+p.getZ(i)*.29);
+    const frames=new Merger(), windows=[], spots=[];
+    const add=(cx,cz,angle)=>{
+      const s=Math.sin(angle),c=Math.cos(angle);
+      const box=(w,h,d,u,v,z,col)=>frames.box(w,h,d,cx+c*u+s*z,v,cz-s*u+c*z,col,angle);
+      const mat=(u,v,z)=>new THREE.Matrix4().makeRotationY(angle).setPosition(cx+c*u+s*z,v,cz-s*u+c*z);
+      windows.push(mat(0,1.88,.023)); spots.push(mat(.25,.009,1.89));
+      box(4.42,1.84,.045,0,1.88,-.002,'#699497');
+      for(const i of [-2,-1,0,1,2])box(.058,1.74,.095,i*1.06,1.88,.075,'#fff9e4');
+      for(const h of [1.04,2.29,2.73])box(4.32,.066,.11,0,h,.08,'#ffffed');
+      box(4.55,.09,.25,0,.974,.11,'#c28c55');
+      box(4.55,.026,.27,0,1.023,.11,'#ffdf9b');
+      // 창턱에 작은 화분
+      const u=windows.length%2 ? 1.66 : -1.64;
+      box(.19,.18,.17,u,1.13,.15,'#d5744a');box(.224,.04,.21,u,1.21,.15,'#ffac71');
+      for(let j=-1;j<2;j++)box(.068,j?.17:.31,.065,u+j*.068,1.3,.155,j?'#329373':'#80ba43');
+    };
+    // 북쪽 교실·남쪽 특별실, 긴 복도의 창가. 출입문과 포스터 자리 제외.
+    for(const room of world.rooms){
+      const left=room.x0*CS, right=(room.x1+1)*CS;
+      if(room.kind==='entrance')continue;
+      for(let z=room.y0*CS+3;z<(room.y1+1)*CS-2.3;z+=5.3){
+        add(left,z,Math.PI/2);
+        if(right-left>=16 && room.kind!=='nurse')add(right,z,-Math.PI/2);
+      }
+    }
+    for(const u of [14,28,40,52,57,69,81]) add(u,24,Math.PI);
+    for(const u of [5,15,29,41])add(u,44,0);
+    add(2,53,Math.PI/2);
+    function batch(geo,options,list){
+      const mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial(options),list.length);
+      list.forEach((m,i)=>mesh.setMatrixAt(i,m));group.add(mesh);
+    }
+    batch(pane,{map:TEX.toTex(glass)},windows);
+    batch(patch,{map:TEX.toTex(sun),transparent:true,opacity:.42,depthWrite:false},spots);
+    group.add(frames.build(world.mats.decor));
+    const shadow=TEX.makeCanvas(64,64), pen=shadow.getContext('2d');
+    const shade=pen.createRadialGradient(32,32,8,32,32,32);
+    shade.addColorStop(0,'#18294288');shade.addColorStop(1,'#18294200');
+    pen.fillStyle=shade; pen.fillRect(0,0,64,64);
+    const anchors=[];
+    world.blocked.forEach((b,i)=>{
+      if(b)anchors.push(new THREE.Matrix4().makeTranslation((i%world.W+.5)*CS,.016,(Math.floor(i/world.W)+.5)*CS));
+    });
+    batch(new THREE.PlaneGeometry(2.9,2.7).rotateX(-Math.PI/2),
+      {map:TEX.toTex(shadow),transparent:true,depthWrite:false},anchors);
+    return group;
+  }
+
   function build(scene, level, cfg) {
     const map = level.map, H = map.length, W = map[0].length;
     const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? '#' : map[y][x];
@@ -272,6 +362,7 @@
     /* ---- 9. 가구 ---- */
     const blocked = new Uint8Array(W * H); world.blocked = blocked;
     const nearDoor = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c = ch(x + dx, y + dy); if (c === 'D' || c === 'd' || c === 'E') return true; } return false; };
+    const signs = [];
     const bookM = new Merger();
     world.rooms.forEach(room => {
       const ok = (x, y) => cellRoom[idx(x, y)] >= 0 && world.rooms[cellRoom[idx(x, y)]] === room && !entityCell[idx(x, y)] && !nearDoor(x, y) && ch(x, y) !== 'n';
@@ -282,6 +373,7 @@
       if (room.board) {
         const bx = (room.x0 + room.x1 + 1) / 2 * CS, bz = room.y0 * CS + 0.03;
         const b = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(6, (room.x1 - room.x0) * CS * 0.6), 1.6), new THREE.MeshLambertMaterial({ map: TEX.blackboard(room.board) }));
+        if(room===world.rooms[0])signs.push([b.material,b.material.map,TEX.blackboard('오늘의 미션  ★  술래를 피해 탈출!')]);
         b.position.set(bx, 1.75, bz); scene.add(b);
       }
       room.cells.forEach(([x, y]) => {
@@ -394,6 +486,7 @@
         const txt = level.posters[pi++ % level.posters.length];
         const p = world.cellCenter(x, y);
         const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.86), new THREE.MeshLambertMaterial({ map: TEX.poster(txt) }));
+        if(txt.includes('뒤를'))signs.push([pm.material,pm.material.map,TEX.poster('오늘도 힘차게!')]);
         pm.position.set(p.x, 1.55, p.z + dy * (CS / 2 - 0.02)); pm.rotation.y = dy < 0 ? 0 : Math.PI; pm.rotation.z = (Math.random() - 0.5) * 0.08;
         scene.add(pm);
       });
@@ -414,6 +507,27 @@
     for (let i = 0; i < cfg.lights.poolSize; i++) {
       const L = new THREE.PointLight(0xfff0d6, 1, 11, 1.4); L.position.y = WH - 0.3; scene.add(L); world.lightPool.push(L);
     }
+
+    let afternoon, warmWall;
+    world.setDay = function(day){
+      if(day && !afternoon){
+        afternoon=daylight(world,scene);
+        warmWall=TEX.wall('#fff4dc','#68bcb0');
+      }
+      if(afternoon)afternoon.visible=day;
+      signs.forEach(([mat,night,sun])=>{mat.map=day?sun:night;});
+      if(day && !world.day)world.nightWall=mats.wall.map;
+      if(world.nightWall)mats.wall.map=day?warmWall:world.nightWall;
+      world.day=day;
+      if(day){
+        world.lamps.forEach((l,i)=>{
+          l.flick=l.next=0; l.level=l.out=1;
+          lampMesh.setColorAt(i,new THREE.Color(1,1,.98));
+        });
+        lampMesh.instanceColor.needsUpdate=true;
+        world.lightPool.forEach(L=>{L.intensity=0;});
+      }
+    };
 
     /* ---- 이동 / 시야 / 길찾기 도우미 ---- */
     world.isBlocked = (x, y) => x < 0 || y < 0 || x >= W || y >= H || solid[idx(x, y)] || blocked[idx(x, y)];
@@ -529,6 +643,7 @@
     /* ---- 전등 깜빡임 ---- */
     const tmpC = new THREE.Color();
     world.updateLights = function (dt, s) {
+      if(world.day)return;
       const now = s.time;
       world.lamps.forEach(l => {
         let chance = s.cfg.lights.flickerChance * (l.broken ? 4 : 1);

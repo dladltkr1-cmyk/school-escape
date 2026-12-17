@@ -5,7 +5,7 @@ window.SchoolSoftwareRenderer = function (canvas) {
  const ctx=canvas.getContext('2d',{alpha:false});
  const textures=new WeakMap(), groups=new WeakMap();
  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
- let W,H,img,pix,zbuf,f,hemi,lights,up,S;
+ let W,H,img,pix,zbuf,f,hemi,lights,up,S,sun,keyLight;
  this.setPixelRatio=()=>{};
  this.setSize=(w,h)=>{
    const k=Math.min(1,Math.sqrt(50000/(w*h)));
@@ -67,6 +67,10 @@ window.SchoolSoftwareRenderer = function (canvas) {
      if(ar>0)N.negate()
      p.set((x-W/2)*z/f,(H/2-y)*z/f,-z)
      light.copy(hemi.groundColor).lerp(hemi.color,.5+.5*N.dot(up)).multiplyScalar(hemi.intensity)
+     if(sun){
+      const amount=Math.max(0,N.dot(sun))*keyLight.intensity;
+      light.r+=amount*keyLight.color.r;light.g+=amount*keyLight.color.g;light.b+=amount*keyLight.color.b;
+     }
      for(const l of lights){
       L.subVectors(l.pos,p);let d=L.length();if(d>=l.distance)continue;L.divideScalar(d)
       let amt=L.dot(N); if(amt<=0)continue; amt*=l.falloff[(d*64)|0]
@@ -78,7 +82,7 @@ window.SchoolSoftwareRenderer = function (canvas) {
        const pk=Math.max(cc.r,cc.g,cc.b),ex=Math.max(0,pk-.50);cc.multiplyScalar((.50+.45*ex/(.45+ex))/Math.max(.50,pk))
      }
     }
-    cc.lerp(S.fog.color,smooth((z-3)/19))
+    cc.lerp(S.fog.color,smooth((z-S.fog.near)/(S.fog.far-S.fog.near)))
     let j=i*4
     pix[j]=cc.r*255*alph+pix[j]*(1-alph)
     pix[j+1]=cc.g*255*alph+pix[j+1]*(1-alph)
@@ -88,21 +92,22 @@ window.SchoolSoftwareRenderer = function (canvas) {
  }
 
  this.render=(scene,cam)=>{
-   if(G.state!=='play'&&G.state!=='dying'&&G.state!=='unlocking'&&G.state!=='tutorial')return;
+   if(!(G.day && (G.state==='title'||G.state==='intro')) && G.state!=='play'&&G.state!=='dying'&&G.state!=='unlocking'&&G.state!=='tutorial')return;
    S=scene;
    S.updateMatrixWorld(true);
    const view=cam.matrixWorldInverse, frustum=new T.Frustum().setFromProjectionMatrix(cam.projectionMatrix);
    up=vec().set(0,1,0).transformDirection(view);
    f=H*.5*cam.projectionMatrix.elements[5];
-   zbuf.fill(22);
-   new Uint32Array(pix.buffer).fill(0xff070605);
-   lights=[];
+   zbuf.fill(S.fog.far);
+   new Uint32Array(pix.buffer).fill(G.day ? 0xffeef5e2 : 0xff070605);
+   lights=[];sun=null;
    const sprites=[], translucent=[], sphere=new T.Sphere(), m=new T.Matrix4(), instance=new T.Matrix4();
    S.traverseVisible(o=>{
      if(o.isHemisphereLight)hemi=o;
+     if(o.isDirectionalLight&&o.intensity){sun=vec().copy(o.position).transformDirection(view);keyLight=o;}
      if(!(o.isSpotLight||o.isPointLight)||!o.intensity)return;
      const pos=vec().setFromMatrixPosition(o.matrixWorld).applyMatrix4(view);
-     if(pos.length()>22+o.distance)return;
+     if(pos.length()>S.fog.far+o.distance)return;
      const l={pos,color:o.color,distance:o.distance,isSpotLight:o.isSpotLight};
      if(o.isSpotLight){
        l.dir=vec().setFromMatrixPosition(o.target.matrixWorld).applyMatrix4(view).sub(pos).normalize();
@@ -127,7 +132,7 @@ window.SchoolSoftwareRenderer = function (canvas) {
        if(o.isInstancedMesh){o.getMatrixAt(j,instance);m.multiply(instance);}
        for(const range of ranges){
          sphere.copy(range.sphere).applyMatrix4(m);
-         if(sphere.center.z+sphere.radius< -22||!frustum.intersectsSphere(sphere))continue;
+         if(sphere.center.z+sphere.radius< -S.fog.far||!frustum.intersectsSphere(sphere))continue;
          const col=mat.color.clone();
          if(o.instanceColor){const ci=new C();o.getColorAt(j,ci);col.multiply(ci);}
          const verts=[];
@@ -167,11 +172,11 @@ window.SchoolSoftwareRenderer = function (canvas) {
    for(const o of sprites){
      const pt=vec().setFromMatrixPosition(o.matrixWorld).applyMatrix4(view);
      pt.z=-pt.z;
-     if(pt.z<.05||pt.z>22||!o.material.map?.image)continue;
+     if(pt.z<.05||pt.z>S.fog.far||!o.material.map?.image)continue;
      const {x,y,z}=project(pt), scale=vec().setFromMatrixScale(o.matrixWorld);
      if(o.material.depthTest&&z>zbuf[Math.floor(y)*W+Math.floor(x)]+.02)continue;
      const w=scale.x*f/z,h=scale.y*f/z;
-     ctx.globalAlpha=1-smooth((z-3)/19);
+     ctx.globalAlpha=1-smooth((z-S.fog.near)/(S.fog.far-S.fog.near));
      ctx.drawImage(o.material.map.image,x-w/2,y-h/2,w,h);
    }
    ctx.globalAlpha=1;
