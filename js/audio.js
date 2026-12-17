@@ -8,6 +8,10 @@
   const A = { ctx: null, master: null, sfx: null, musicBus: null, ready: false, humGain: null, droneGain: null, bgm: null,
     vol: { music: 0.6, sfx: 0.8, muted: false }, intensity: 0 };
 
+  A.setDay = function (day) {
+    A.day=day;
+    if(A.ready)A.droneGain.gain.setTargetAtTime(day?0:.035,A.ctx.currentTime,.06);
+  };
   A.init = function () {
     if (A.ready) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -21,10 +25,10 @@
     // 형광등 웅웅 소리
     const hum = A.ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 120;
     const lp = A.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
-    A.humGain = A.ctx.createGain(); A.humGain.gain.value = 0.018;
+    A.humGain = A.ctx.createGain(); A.humGain.gain.value = A.day ? 0 : 0.018;
     hum.connect(lp); lp.connect(A.humGain); A.humGain.connect(A.sfx); hum.start();
     // 낮게 깔리는 으스스한 소리
-    A.droneGain = A.ctx.createGain(); A.droneGain.gain.value = 0.035; A.droneGain.connect(A.sfx);
+    A.droneGain = A.ctx.createGain(); A.droneGain.gain.value = A.day ? 0 : 0.035; A.droneGain.connect(A.sfx);
     [55, 82.4, 110.6].forEach((f, i) => {
       const o = A.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
       const g = A.ctx.createGain(); g.gain.value = i === 2 ? 0.25 : 0.5;
@@ -66,6 +70,8 @@
   /* ---------- 배경음악: 오르골 아르페지오 (가단조, 무섭지만 귀엽게) ---------- */
   const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
   const CHORDS = [[69, 72, 76, 81], [65, 69, 72, 77], [62, 65, 69, 74], [64, 68, 71, 76]]; // Am F Dm E
+  const SUNNY = [[60,64,67,74],[65,69,72,76],[64,67,72,76],[55,62,67,71]];
+  const SKIP = [[2,3,-1,2,1,-1,0,1],[2,-1,1,2,3,-1,2,-1]];
   const ARP = [0, 1, 2, 3, 2, 1, 2, 1];
   // 교실 종소리를 닮은 응답 구절. 추격 중에는 원래의 빠른 음형으로 이어진다.
   const REPLY = [2, 1, 3, -1, 2, 0, 1, -1];
@@ -95,6 +101,14 @@
   function scheduleStep(t, dur) {
     const bar = Math.floor(step / 8) % 4, k = step % 8, ch = CHORDS[bar];
     chaseLvl += (A.intensity - chaseLvl) * 0.25;
+    if(A.day){
+      // 통통 튀는 장조 가락과 짧은 반주. 쫓길 때도 북소리는 넣지 않는다.
+      const chord=SUNNY[bar], n=SKIP[bar%2][k];
+      if(n>=0)mVoice(mtof(chord[n]),t,.58,.088,'triangle',false);
+      if(k%4===0)mVoice(mtof(chord[0]-12),t,.62,.068,'sine',false);
+      if(k%4===2)musicBox(chord[1]+12,t,.033);
+      return;
+    }
     const voice = (step % 64 >= 32 && chaseLvl < 0.2 ? REPLY : ARP)[k];
     if (voice >= 0) musicBox(ch[voice], t, (k % 4 ? 0.058 : 0.078) * (1 - chaseLvl * 0.35));
     if (k === 0) mVoice(mtof(ch[0] - 24), t, dur * 7.5, 0.07, 'sine', false);            // 낮은 베이스
@@ -118,7 +132,7 @@
       timer = setInterval(() => {
         if (A.ctx.state !== 'running') return;
         while (nextT < A.ctx.currentTime + 0.15) {
-          const bpm = 74 + 40 * chaseLvl, dur = 60 / bpm / 2;
+          const bpm = A.day ? 100 + 16 * chaseLvl : 74 + 40 * chaseLvl, dur = 60 / bpm / 2;
           scheduleStep(nextT, dur); nextT += dur; step++;
         }
         if (nextT < A.ctx.currentTime) nextT = A.ctx.currentTime + 0.05; // 탭을 다녀오면 밀린 음은 건너뜀
@@ -162,7 +176,10 @@
   A.pickup = () => [523, 659, 784, 1046].forEach((f, i) => A.tone(f, 0.18, 'triangle', 0.16, i * 0.07));
   A.note = () => [880, 1175].forEach((f, i) => A.tone(f, 0.2, 'sine', 0.14, i * 0.09));
   A.correct = () => { A.tone(660, 0.15, 'triangle', 0.2); A.tone(990, 0.25, 'triangle', 0.2, 0.12); };
-  A.wrong = () => { A.tone(220, 0.4, 'sawtooth', 0.12, 0, 110); A.tone(233, 0.4, 'square', 0.06, 0, 116); };
+  A.tag = () => { A.tone(523,.17,'sine',.12); A.tone(784,.28,'sine',.11,.12); };
+  A.wrong = () => {
+    if(A.day){ A.tone(392,.16,'triangle',.13); A.tone(294,.24,'triangle',.11,.13); return; }
+    A.tone(220, 0.4, 'sawtooth', 0.12, 0, 110); A.tone(233, 0.4, 'square', 0.06, 0, 116); };
   A.door = () => { A.noise(0.5, 'bandpass', 500, 0.18, 0, 1.2); A.tone(140, 0.1, 'square', 0.05, 0.45); };
   A.locked = () => { A.tone(180, 0.08, 'square', 0.1); A.tone(150, 0.1, 'square', 0.1, 0.1); };
   A.whistle = () => { A.tone(1740, 0.28, 'sine', 0.075); A.tone(1790, 0.24, 'sine', 0.032); }; // 배구부 호루라기
@@ -173,7 +190,7 @@
   A.win = () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => A.tone(f, 0.3, 'triangle', 0.18, i * 0.14));
   A.blackout = () => { A.tone(90, 0.6, 'sawtooth', 0.1, 0, 40); A.zap(); };
 
-  A.setHum = level => { if (A.ready) A.humGain.gain.setTargetAtTime(0.02 * level, A.ctx.currentTime, 0.03); };
+  A.setHum = level => { if (A.ready) A.humGain.gain.setTargetAtTime(A.day ? 0 : 0.02 * level, A.ctx.currentTime, 0.03); };
 
   window.SFX = A;
 })();

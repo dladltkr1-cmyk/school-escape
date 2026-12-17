@@ -16,6 +16,19 @@
     }
   };
 
+  const TAG_LINES = {
+    teacher: {
+      patrol: ['오늘은 내가 술래!', '준비물 챙겼니?', '어디 숨었을까?'],
+      chase: ['찾았다! 따라간다~', '살짝 터치해 볼까?'],
+      lost: ['어라? 빠른데!', '다음엔 꼭 찾을 거야!']
+    },
+    volleyball: {
+      patrol: ['통통! 패스 연습!', '한 바퀴 더!', '배구 같이 할래?'],
+      chase: ['나랑 달리기 시합!', '이번엔 내가 술래!'],
+      lost: ['와, 잘 피한다!', '잠깐 작전 타임!']
+    }
+  };
+
   /* +Z가 캐릭터의 정면, +Y가 위. 같은 관절에 붙는 블록은 한 번에 그린다. */
   const cube = new THREE.BoxGeometry().toNonIndexed();
   // 손전등을 마주할 때 피부와 흰 옷이 너무 밝아지지 않도록 반사색을 낮춘다.
@@ -101,7 +114,47 @@
     return ball;
   }
 
+  // 낮에는 빛나는 렌즈 대신 눈동자가 보이는 안경, 운동용 선캡을 쓴다.
+  function schoolHead(P){
+    const h=P.head,t=P.teacher,brown=t?0x533832:0x342b37,ink=0x25374c;
+    blocks(h,B=>{
+      B(P.skin,0,-.02,0,.48,.444,.448);
+      B(brown,0,.185,-.017,.51,.122,.493);
+      B(brown,0,.03,-.201,.506,.30,.087);
+      B(0xeea780,0,-.056,.23,.046,.045,.032);
+      B(0x784438,0,-.146,.227,.072,.013,.008);
+      for(const side of [-1,1]){
+        const x=side*.117;
+        B(P.skin,side*.25,-.055,0,.05,.114,.08);
+        B(brown,side*.236,.09,-.051,.041,.185,.35);
+        B(0xf09772,x*1.32,-.093,.227,.073,.024,.008);
+        B(brown,x,.09,.231,.085,.02,.012,side*.045);
+        B(ink,x,-.003,.233,.043,.069,.014);
+        B(0xfffdf3,x-.009,.012,.243,.014,.016,.008);
+        if(t)B(ink,.236*side,0,.131,.02,.022,.293);
+      }
+      if(t){
+        B(ink,0,.007,.26,.058,.019,.022);
+        B(0x674739,-.062,.248,.009,.36,.081,.47,.049);
+        B(brown,-.132,.15,.219,.215,.076,.042,.21);
+        B(brown,.15,.164,.219,.166,.073,.046,-.14);
+      }else{
+        B(0xff9937,0,.166,0,.524,.083,.51);
+        B(0xffbb41,0,.139,.326,.509,.033,.179);
+        B(chalk,0,.17,.26,.12,.026,.013);
+        for(let i=0;i<5;i++)B(brown,-.193+.096*i,.242+.019*(i%2),-.02,.102,.099,.42);
+      }
+    });
+    if(t){
+      const ring=new THREE.TorusGeometry(.094,.012,6,24);
+      const frame=new THREE.MeshLambertMaterial({color:ink});
+      for(const side of [-1,1])attach(h,new THREE.Mesh(ring,frame),side*.117,-.003,.261);
+    }
+    h.scale.setScalar(1.1);
+  }
+
   function head(P) {
+    if(P.day)return schoolHead(P);
     const t=P.teacher, h=P.head, skin=P.skin;
     const warm=t?0xc69b7a:0xbf845e, shadow=t?0x88685d:0x805243;
     const z=.228;
@@ -165,7 +218,9 @@
 
   function upperBody(P){
     const t=P.teacher, torso=P.torso;
-    const vest=0x254842, rib=0x132e2f;
+    const vest=P.day?0x4a98c9:0x254842, rib=P.day?0x265d8f:0x132e2f;
+    const {red,maroon}=P;
+    const tie=P.day?0xff9e3b:maroon;
     blocks(torso,B=>{
       if(t){
         B(vest,0,.409,0,.573,.693,.348);
@@ -178,8 +233,8 @@
           B(rib,side*.09,.613,.189,.043,.369,.028,-side*.53);
           B(0xe2ddc8,side*.088,.715,.21,.114,.096,.031,-side*.44);
         }
-        B(maroon,0,.565,.211,.071,.227,.024);
-        B(0xae2932,0,.692,.217,.074,.073,.04,.785);
+        B(tie,0,.565,.211,.071,.227,.024);
+        B(P.day?0xffb545:0xae2932,0,.692,.217,.074,.073,.04,.785);
         B(0xe1bf86,0,.577,.226,.071,.014,.01,.35);
         B(0x17322e,.17,.458,.181,.147,.036,.021);
         B(0xffefd1,.169,.508,.186,.113,.05,.021);
@@ -212,11 +267,12 @@
 
   function leg(P,s) {
     const t=P.teacher, L=P.length/2, side=s<0?'L':'R';
+    const {red,maroon}=P;
     const hip=joint(P.pelvis,'hip'+side,s*(t ? .146:.157),0,0);
     const knee=joint(hip,'knee'+side,0,-L,0);
     const foot=joint(knee,'ankle'+side,0,-L,0);
     blocks(hip,B=>{
-      if(t)B(0x262b38,0,-L*.49,0,.248,L+.065,.263);
+      if(t)B(P.day?0x695a4f:0x262b38,0,-L*.49,0,.248,L+.065,.263);
       else{
         B(P.skin,0,-L*.64,0,.213,L*.80,.242);
         B(navy,0,-.111,0,.285,.31,.334);
@@ -226,7 +282,7 @@
     });
     blocks(knee,B=>{
       if(t){
-        B(0x222633,0,-L*.51,0,.227,L+.053,.238);
+        B(P.day?0x695a4f:0x222633,0,-L*.51,0,.227,L+.053,.238);
         B(0x1b1f29,0,-L+.028,0,.24,.07,.25);
       }else{
         B(P.skin,0,-L*.45,0,.18,L,.202);
@@ -248,6 +304,7 @@
 
   function arm(P,s){
     const t=P.teacher, left=s<0, ball=!t&&left, side=left?'L':'R';
+    const {red,maroon}=P;
     const shoulder=joint(P.torso,'shoulder'+side,s*(t ? .402:.461),t ? .667:.784,0);
     const elbow=joint(shoulder,'elbow'+side,0,t?-.417:-.479,0);
     const hand=joint(elbow,'hand'+side,0,t?-.388:(ball?-.487:-.428),0);
@@ -279,7 +336,16 @@
         B(P.skin,0,-.068,.025,.192,.195,.21);
         B(P.skin,-s*.092,-.045,.095,.064,.111,.105);
       }
-      if(t&&left){
+      if(t&&left&&P.day){
+        // 지우개 달린 커다란 연필
+        B(0xffbf25,0,-.147,.12,.084,.524,.084);
+        B(0xf48837,.029,-.147,.163,.019,.524,.009);
+        B(0xffe1ac,0,.142,.12,.065,.067,.065);
+        B(0x39404e,0,.19,.12,.032,.044,.032);
+        B(0x94cbee,0,-.403,.12,.091,.057,.09);
+        B(0xff8381,0,-.462,.12,.088,.063,.09);
+        B(P.skin,0,-.078,.159,.155,.089,.061);
+      }else if(t&&left){
         // 나무 자를 쥔 손
         B(0xd79b48,0,-.252,.119,.099,.75,.034);
         for(let i=0;i<18;i++)B(0x613c20,-.031,-.608+.04*i,.138,i%5===0 ? .046:.023,.009,.008);
@@ -287,7 +353,7 @@
       }else if(t){
         // 손에 끼워 든 양장 출석부, 책등과 종이 단면
         B(0xe2cea3,-.051,.113,.159,.327,.429,.065);
-        B(0x812335,-.052,.113,.198,.353,.454,.021);
+        B(P.day?0x168777:0x812335,-.052,.113,.198,.353,.454,.021);
         B(0x561e2b,-.052,.113,.119,.353,.454,.019);
         B(0x531f2b,.107,.113,.159,.045,.46,.111);
         B(0xffe9b0,-.071,.242,.212,.198,.073,.013);
@@ -309,10 +375,12 @@
     P['arm'+side]={shoulder,elbow,hand};
   }
 
-  function makeModel(type){
+  function makeModel(type,day=false){
     const teacher=type==='teacher';
     const group=new THREE.Group();
-    const P={teacher,skin:teacher?0xdab79b:0xe3a574,length:teacher ? .94:1.13};
+    const P={teacher,day,skin:day?(teacher?0xffd4aa:0xf9ba88):(teacher?0xdab79b:0xe3a574),
+      red:day?0x16a9a4:red,maroon:day?0x12637c:maroon,length:teacher ? .94:1.13};
+    if(day)group.scale.setScalar(.84);
     P.pelvis=joint(group,'pelvis',0,P.length+.11,0);
     P.torso=joint(P.pelvis,'spine',0,0,0);
     upperBody(P);
@@ -321,7 +389,7 @@
       new THREE.MeshBasicMaterial({color:0x040610,transparent:true,opacity:.31,depthWrite:false}));
     shade.rotation.x=-Math.PI/2;shade.scale.y=.63;
     attach(group,shade,0,.014,0);
-    return {group, parts:P, height:teacher?2.45:2.84, time:0,phase:0,motion:0,alert:0,reach:0,look:0};
+    return {group, parts:P, height:(teacher?2.45:2.84)*group.scale.y, time:0,phase:0,motion:0,alert:0,reach:0,look:0};
   }
 
   function Monster(type, scene, world, cfg) {
@@ -336,6 +404,20 @@
     this.zone = [];
     this.reset();
   }
+
+  // 전환은 관절 모델만 교체한다. 위치, 추격 상태와 이동 경로는 그대로 둔다.
+  Monster.prototype.setDay=function(day){
+    if(this.model.parts.day===day)return;
+    const old=this.model;
+    if(!this.nightModel)this.nightModel=old;
+    if(day&&!this.dayModel)this.dayModel=makeModel(this.type,true);
+    this.model=day?this.dayModel:this.nightModel;
+    for(const key of ['phase','time','motion','alert','reach','look'])this.model[key]=old[key];
+    this.root.remove(old.group); this.root.add(this.model.group);
+    this.bubble.position.y=this.model.height+.35;
+    this.bubble.visible=false; this.bubbleT=0;
+    this.animate(0,this.speed,10);
+  };
 
   // 현재 열려 있는 길에서 순찰 가능한 칸만 뽑는다. 시작 교실과 문 바로 앞은 비운다.
   Monster.placeAll = function (list, w, player) {
@@ -394,8 +476,8 @@
   };
 
   Monster.prototype.say = function (kind, danger) {
-    const list = LINES[this.type][kind];
-    const tex = TEX.speech(list[(Math.random() * list.length) | 0], danger);
+    const list = (this.model.parts.day?TAG_LINES:LINES)[this.type][kind];
+    const tex = TEX.speech(list[(Math.random() * list.length) | 0], danger && !this.model.parts.day);
     if (this.bubble.material.map) this.bubble.material.map.dispose();
     this.bubble.material.map = tex; this.bubble.material.needsUpdate = true;
     this.bubble.visible = true; this.bubbleT = 2.6;
@@ -465,7 +547,8 @@
     if (sees) {
       if (this.state !== 'chase') {
         this.say('chase', true);
-        if (this.type === 'teacher') SFX.chime(); else SFX.whistle();
+        if (G.day) SFX.tag();
+        else if (this.type === 'teacher') SFX.chime(); else SFX.whistle();
       }
       this.state = 'chase'; this.lost = 0; this.lastSeen = { x: P.x, z: P.z };
     } else if (this.state === 'chase') {
@@ -539,7 +622,8 @@
     // 발소리
     this.stepAcc += moved;
     const stride = this.type === 'teacher' ? 0.9 : 1.15;
-    if (this.stepAcc > stride) { this.stepAcc = 0; if (dist < 20) SFX.monsterStep(Math.max(0, 1 - dist / 20) * (this.state === 'chase' ? 1 : 0.6)); }
+    if (this.stepAcc > stride) { this.stepAcc = 0; if(dist<20 && G.day) SFX.noise(.08,'lowpass',650,.1*(1-dist/20));
+      else if (dist < 20) SFX.monsterStep(Math.max(0, 1 - dist / 20) * (this.state === 'chase' ? 1 : 0.6)); }
 
     this.root.position.set(this.pos.x, 0, this.pos.z);
     this.root.rotation.y = this.yaw;
@@ -573,7 +657,7 @@
     model.alert+=((chasing?1:0)-model.alert)*smooth;
     model.reach+=((chasing?clamp((5-dist)/2.6,0,1):0)-model.reach)*smooth;
     model.look+=(clamp(yawOffset,-.75,.75)-model.look)*smooth;
-    const phase=model.phase,clock=model.time,A=model.alert,R=model.reach*(1-duck);
+    const phase=model.phase,clock=model.time,A=model.alert,R=model.reach*(1-duck)*(P.day ? .16 : 1);
     const sw=Math.cos(phase*Math.PI)*move, lift=Math.sin(phase*Math.PI)*move;
     const span=stride*.5*move*(1-.56*duck);
     const dy=(1-2*(phase%1))*span;
@@ -588,7 +672,10 @@
     P.head.rotation.set(A*stare-tilt+.075+.027*Math.sin(clock*2.3),
       model.look-P.torso.rotation.y+(1-A)*.33*Math.sin(clock*.87),
       (t?-.15:.09)+(t ? .082:-.067)*twitch+(t?-.12:.055)*R,'YXZ');
-    P.glow.color.setHex(t?0x87a6af:0xf2c883).lerp(t?whiteLight:hotLight,A);
+    if(P.day){
+      P.head.rotation.x=.035+.14*A-tilt;
+      P.head.rotation.z=.025*Math.sin(clock*2.7);
+    }else P.glow.color.setHex(t?0x87a6af:0xf2c883).lerp(t?whiteLight:hotLight,A);
     const L=P.armL,H=P.armR;
     if(t){
       L.shoulder.rotation.set(.28*sw-.08-.34*A,0,-.108);
@@ -620,7 +707,7 @@
       const d=Math.hypot(this.pos.x-door.cx,this.pos.z-door.cz);
       duck=Math.max(duck,1-THREE.MathUtils.smoothstep(d,1.85,3.1));
     }
-    pose(this.model,dt,speed,dist,this.state==='chase',yawOffset,duck);
+    pose(this.model,dt,speed,dist,this.state==='chase',yawOffset,this.model.parts.day?0:duck);
   };
 
   window.Monster = Monster;
